@@ -373,15 +373,16 @@ final class FaceAnalysisService: Sendable {
             config.hasBlush = false
         }
 
-        // 5. 肌色マッチング
-        if let skinRGB = features.skinRGB {
+        // 5 & 6. 照明条件（逆光・暗所・白飛び）を考慮した肌色・髪色マッチング
+        let normalizedColors = normalizeLighting(skinRGB: features.skinRGB, hairRGB: features.hairRGB)
+
+        if let skinRGB = normalizedColors.skin {
             config.skinTone = SkinTone.allCases.min { lhs, rhs in
                 colorDistance(skinRGB, lhs.rgbTuple) < colorDistance(skinRGB, rhs.rgbTuple)
             } ?? .natural
         }
 
-        // 6. 髪色マッチング
-        if let hairRGB = features.hairRGB {
+        if let hairRGB = normalizedColors.hair {
             config.hairColor = HairColor.allCases.min { lhs, rhs in
                 colorDistance(hairRGB, lhs.rgbTuple) < colorDistance(hairRGB, rhs.rgbTuple)
             } ?? .darkBrown
@@ -395,6 +396,44 @@ final class FaceAnalysisService: Sendable {
         }
 
         return config
+    }
+
+    /// 逆光・暗所・露出オーバー環境での肌色・髪色の輝度補正を行う
+    /// - Note: 頬エリアの肌色輝度を基準に露出係数を推定し、通常光範囲（0.58...0.96）では無補正とする
+    static func normalizeLighting(
+        skinRGB: (r: Double, g: Double, b: Double)?,
+        hairRGB: (r: Double, g: Double, b: Double)?
+    ) -> (skin: (r: Double, g: Double, b: Double)?, hair: (r: Double, g: Double, b: Double)?) {
+        guard let skin = skinRGB else {
+            return (skinRGB, hairRGB)
+        }
+
+        let skinLuminance = 0.299 * skin.r + 0.587 * skin.g + 0.114 * skin.b
+        let rawGain: Double
+        if skinLuminance < 0.58 {
+            // 暗所・逆光: 肌色輝度をナチュラル基準(0.85)へ最大1.85倍までゲイン補正
+            rawGain = min(1.85, max(1.0, 0.85 / max(0.12, skinLuminance)))
+        } else if skinLuminance > 0.96 {
+            // 強い順光・白飛び: わずかに減衰
+            rawGain = 0.92
+        } else {
+            return (skinRGB, hairRGB)
+        }
+
+        let adjustedSkin = scaleRGB(skin, gain: rawGain)
+        let adjustedHair = hairRGB.map { scaleRGB($0, gain: rawGain) }
+        return (adjustedSkin, adjustedHair)
+    }
+
+    private static func scaleRGB(
+        _ rgb: (r: Double, g: Double, b: Double),
+        gain: Double
+    ) -> (r: Double, g: Double, b: Double) {
+        (
+            r: min(1.0, max(0.0, rgb.r * gain)),
+            g: min(1.0, max(0.0, rgb.g * gain)),
+            b: min(1.0, max(0.0, rgb.b * gain))
+        )
     }
 
     private static func colorDistance(

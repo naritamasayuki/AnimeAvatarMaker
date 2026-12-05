@@ -73,4 +73,43 @@ struct FaceAnalysisServiceTests {
             _ = try await service.analyze(image: blankImage)
         }
     }
+
+    @Test("逆光・暗所でも肌色と茶髪が黒潰れせず適切に補正されること")
+    func backlitDarkPhotoRestoresSkinAndHairTone() {
+        // 通常光ではナチュラル肌・チェスナット茶髪だが、逆光で約55%の暗さに落ちたケース
+        let features = ExtractedFaceFeatures(
+            faceCount: 1,
+            faceAspectRatio: 1.15,
+            jawSharpness: 0.50,
+            eyeOpenness: 0.38,
+            eyeSlant: 0.0,
+            eyebrowSlope: 0.0,
+            smileScore: 0.55,
+            mouthWidthRatio: 0.42,
+            skinRGB: (0.54, 0.47, 0.42),
+            hairRGB: (0.31, 0.19, 0.12),
+            hasLongHairHint: false
+        )
+
+        let config = FaceAnalysisService.mapFeaturesToConfig(features)
+
+        // 暗所補正により小麦色(.tan)や黒髪(.black)への誤判定を防げること
+        #expect(config.skinTone != .tan)
+        #expect(config.hairColor == .chestnut)
+    }
+
+    @Test("白飛び環境でもRGB値が0から1の範囲に安全に収まること")
+    func overexposedPhotoStaysInValidRange() {
+        let normalized = FaceAnalysisService.normalizeLighting(
+            skinRGB: (0.99, 0.98, 0.97),
+            hairRGB: (0.35, 0.25, 0.20)
+        )
+
+        #expect(normalized.skin != nil)
+        #expect(normalized.hair != nil)
+        if let skin = normalized.skin, let hair = normalized.hair {
+            #expect(skin.r < 0.99 && skin.r >= 0.0)
+            #expect(hair.r < 0.35 && hair.r >= 0.0)
+        }
+    }
 }
