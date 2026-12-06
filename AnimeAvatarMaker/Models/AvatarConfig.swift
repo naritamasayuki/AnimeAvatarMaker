@@ -438,6 +438,8 @@ enum AccessoryStyle: String, CaseIterable, Codable, Identifiable, Sendable {
     case darkRimGlasses
     case sunglasses
     case earrings
+    case catEars
+    case ribbon
 
     var id: String { rawValue }
 
@@ -449,6 +451,8 @@ enum AccessoryStyle: String, CaseIterable, Codable, Identifiable, Sendable {
         case .darkRimGlasses: return String(localized: "accessory.darkRimGlasses")
         case .sunglasses: return String(localized: "accessory.sunglasses")
         case .earrings: return String(localized: "accessory.earrings")
+        case .catEars: return String(localized: "accessory.catEars")
+        case .ribbon: return String(localized: "accessory.ribbon")
         }
     }
 }
@@ -459,6 +463,7 @@ enum OutfitStyle: String, CaseIterable, Codable, Identifiable, Sendable {
     case blazer
     case knit
     case collaredShirt
+    case kimono
 
     var id: String { rawValue }
 
@@ -469,6 +474,7 @@ enum OutfitStyle: String, CaseIterable, Codable, Identifiable, Sendable {
         case .blazer: return String(localized: "outfit.blazer")
         case .knit: return String(localized: "outfit.knit")
         case .collaredShirt: return String(localized: "outfit.collaredShirt")
+        case .kimono: return String(localized: "outfit.kimono")
         }
     }
 }

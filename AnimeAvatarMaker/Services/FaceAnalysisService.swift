@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreML
 import Foundation
 import UIKit
 import Vision
@@ -95,7 +96,12 @@ final class FaceAnalysisService: Sendable {
             DispatchQueue.global(qos: .userInitiated).async {
                 let request = VNDetectFaceLandmarksRequest()
                 #if targetEnvironment(simulator)
-                request.usesCPUOnly = true
+                if let cpuDevice = MLComputeDevice.allComputeDevices.first(where: {
+                    if case .cpu = $0 { return true }
+                    return false
+                }) {
+                    request.setComputeDevice(cpuDevice, for: .main)
+                }
                 #endif
                 let handler = VNImageRequestHandler(cgImage: cgImage, orientation: .up, options: [:])
                 do {

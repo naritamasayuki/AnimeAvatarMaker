@@ -51,4 +51,25 @@ struct AvatarConfigTests {
             #expect(config.backgroundStyle.isRewarded == false)
         }
     }
+
+    @Test("v1.1追加パーツ(ねこみみ・着物風)のCodable往復とSNSシェアカード画像生成が成功すること")
+    @MainActor
+    func v11PartsAndShareCardRender() throws {
+        var config = AvatarConfig.default
+        config.accessoryStyle = .catEars
+        config.outfitStyle = .kimono
+
+        let data = try JSONEncoder().encode(config)
+        let decoded = try JSONDecoder().decode(AvatarConfig.self, from: data)
+        #expect(decoded.accessoryStyle == .catEars)
+        #expect(decoded.outfitStyle == .kimono)
+
+        let exporter = PhotoExportService()
+        let cardImage = try exporter.renderImage(
+            from: AvatarShareCardView(config: config, title: "Test"),
+            size: CGSize(width: 1080, height: 1350)
+        )
+        #expect(Int(cardImage.size.width) == 1080)
+        #expect(Int(cardImage.size.height) == 1350)
+    }
 }

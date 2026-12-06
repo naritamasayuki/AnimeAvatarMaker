@@ -138,6 +138,12 @@ struct AvatarCreatorView: View {
                         } label: {
                             Label(String(localized: "creator.export.share"), systemImage: "square.and.arrow.up")
                         }
+
+                        Button {
+                            prepareShareCardImage()
+                        } label: {
+                            Label(String(localized: "creator.export.shareCard"), systemImage: "person.text.rectangle")
+                        }
                     } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
@@ -231,6 +237,20 @@ struct AvatarCreatorView: View {
         do {
             let rendered = try appState.photoExportService.renderImage(
                 from: AvatarCanvasView(config: appState.currentConfig, showWatermark: true)
+            )
+            shareImage = rendered
+            showShareSheet = true
+        } catch {
+            alertMessage = error.localizedDescription
+        }
+    }
+
+    private func prepareShareCardImage() {
+        do {
+            let currentName = appState.savedAvatars.first(where: { $0.id == appState.editingAvatarID })?.name ?? ""
+            let rendered = try appState.photoExportService.renderImage(
+                from: AvatarShareCardView(config: appState.currentConfig, title: currentName),
+                size: CGSize(width: 1080, height: 1350)
             )
             shareImage = rendered
             showShareSheet = true

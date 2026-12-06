@@ -536,6 +536,22 @@ private struct OutfitLayer: View {
                     )
                 }
                 .stroke(.white.opacity(0.85), lineWidth: strokeW * 1.2)
+            case .kimono:
+                // 和風合わせ襟（右前）＋半襟
+                ZStack {
+                    Path { p in
+                        p.move(to: CGPoint(x: size * 0.41, y: size * 0.77))
+                        p.addLine(to: CGPoint(x: size * 0.56, y: size * 1.00))
+                        p.move(to: CGPoint(x: size * 0.59, y: size * 0.77))
+                        p.addLine(to: CGPoint(x: size * 0.48, y: size * 0.90))
+                    }
+                    .stroke(.white.opacity(0.95), style: StrokeStyle(lineWidth: strokeW * 2.2, lineCap: .round))
+                    Path { p in
+                        p.move(to: CGPoint(x: size * 0.41, y: size * 0.77))
+                        p.addLine(to: CGPoint(x: size * 0.56, y: size * 1.00))
+                    }
+                    .stroke(lineColor, lineWidth: strokeW * 0.8)
+                }
             }
         }
     }
@@ -1073,6 +1089,73 @@ private struct GlassesLayer: View {
             glassesFrame(isRound: false, frameColor: .black, lensFill: .clear, strokeW: strokeW * 1.7)
         case .sunglasses:
             glassesFrame(isRound: false, frameColor: .black, lensFill: Color.black.opacity(0.76), strokeW: strokeW * 1.4)
+        case .catEars:
+            ForEach([-1.0, 1.0], id: \.self) { side in
+                let baseOuterX = size * (0.50 + side * 0.24)
+                let baseInnerX = size * (0.50 + side * 0.08)
+                let tipX = size * (0.50 + side * 0.21)
+                let baseY = size * 0.23
+                let tipY = size * 0.09
+                ZStack {
+                    Path { p in
+                        p.move(to: CGPoint(x: baseOuterX, y: baseY))
+                        p.addLine(to: CGPoint(x: tipX, y: tipY))
+                        p.addLine(to: CGPoint(x: baseInnerX, y: size * 0.19))
+                        p.closeSubpath()
+                    }
+                    .fill(Color(red: 0.22, green: 0.18, blue: 0.24))
+                    .overlay(
+                        Path { p in
+                            p.move(to: CGPoint(x: baseOuterX, y: baseY))
+                            p.addLine(to: CGPoint(x: tipX, y: tipY))
+                            p.addLine(to: CGPoint(x: baseInnerX, y: size * 0.19))
+                            p.closeSubpath()
+                        }
+                        .stroke(lineColor, style: StrokeStyle(lineWidth: strokeW, lineJoin: .round))
+                    )
+                    Path { p in
+                        p.move(to: CGPoint(x: size * (0.50 + side * 0.21), y: size * 0.21))
+                        p.addLine(to: CGPoint(x: size * (0.50 + side * 0.20), y: size * 0.13))
+                        p.addLine(to: CGPoint(x: size * (0.50 + side * 0.12), y: size * 0.19))
+                        p.closeSubpath()
+                    }
+                    .fill(Color(red: 1.00, green: 0.68, blue: 0.78))
+                }
+            }
+        case .ribbon:
+            ZStack {
+                let cx = size * 0.70
+                let cy = size * 0.22
+                Path { p in
+                    p.move(to: CGPoint(x: cx, y: cy))
+                    p.addLine(to: CGPoint(x: cx - size * 0.075, y: cy - size * 0.045))
+                    p.addLine(to: CGPoint(x: cx - size * 0.065, y: cy + size * 0.045))
+                    p.closeSubpath()
+                    p.move(to: CGPoint(x: cx, y: cy))
+                    p.addLine(to: CGPoint(x: cx + size * 0.075, y: cy - size * 0.045))
+                    p.addLine(to: CGPoint(x: cx + size * 0.065, y: cy + size * 0.045))
+                    p.closeSubpath()
+                }
+                .fill(Color(red: 0.96, green: 0.34, blue: 0.50))
+                .overlay(
+                    Path { p in
+                        p.move(to: CGPoint(x: cx, y: cy))
+                        p.addLine(to: CGPoint(x: cx - size * 0.075, y: cy - size * 0.045))
+                        p.addLine(to: CGPoint(x: cx - size * 0.065, y: cy + size * 0.045))
+                        p.closeSubpath()
+                        p.move(to: CGPoint(x: cx, y: cy))
+                        p.addLine(to: CGPoint(x: cx + size * 0.075, y: cy - size * 0.045))
+                        p.addLine(to: CGPoint(x: cx + size * 0.065, y: cy + size * 0.045))
+                        p.closeSubpath()
+                    }
+                    .stroke(lineColor, style: StrokeStyle(lineWidth: strokeW * 0.9, lineJoin: .round))
+                )
+                Circle()
+                    .fill(Color(red: 1.00, green: 0.54, blue: 0.66))
+                    .overlay(Circle().stroke(lineColor, lineWidth: strokeW * 0.8))
+                    .frame(width: size * 0.036, height: size * 0.036)
+                    .position(x: cx, y: cy)
+            }
         }
     }
 
