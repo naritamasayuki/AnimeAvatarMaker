@@ -10,8 +10,12 @@ struct AnimeAvatarMakerApp: App {
 
     init() {
         if !Self.isRunningUnitTests {
-            MobileAds.shared.start()
-            AppLogger.ads.info("GoogleMobileAds SDK を初期化しました")
+            MobileAds.shared.start { status in
+                AppLogger.ads.info("GoogleMobileAds SDK 初期化完了: adapters=\(status.adapterStatusesByClassName.count)")
+                Task { @MainActor in
+                    AdService.markSDKInitialized()
+                }
+            }
         }
     }
 

@@ -22,6 +22,15 @@ final class AdService: NSObject, ObservableObject, FullScreenContentDelegate {
     static let testBannerUnitID = bannerUnitID
     static let testRewardedUnitID = rewardedUnitID
 
+    /// SDK 初期化完了通知用の共有通知名
+    static let sdkInitializedNotification = Notification.Name("AdServiceSDKInitialized")
+    private(set) static var isSDKInitialized = false
+
+    static func markSDKInitialized() {
+        isSDKInitialized = true
+        NotificationCenter.default.post(name: sdkInitializedNotification, object: nil)
+    }
+
     @Published private(set) var unlockedRewardedBackgrounds: Bool
     @Published private(set) var isShowingRewardedAd = false
     @Published var lastAdMessage: String?
@@ -37,6 +46,12 @@ final class AdService: NSObject, ObservableObject, FullScreenContentDelegate {
         self.simulatePresentation = simulatePresentation
         self.unlockedRewardedBackgrounds = Self.isUnlockedToday(defaults: defaults, key: unlockedKey)
         super.init()
+
+        if !simulatePresentation {
+            Task { @MainActor in
+                await self.preloadRewardedAd()
+            }
+        }
     }
 
     /// リワード広告を事前読み込みする
