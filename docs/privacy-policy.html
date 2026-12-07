@@ -14,10 +14,16 @@
 </head>
 <body>
   <h1>プライバシーポリシー（AniMe）</h1>
-  <p class="meta">最終更新日: 2026年12月3日</p>
+  <p class="meta">最終更新日: 2026年12月8日</p>
 
-  <h2>1. 顔写真データの取り扱い（完全オンデバイス処理）</h2>
-  <p>本アプリ「AniMe」は、カメラまたは写真ライブラリから選択された写真をもとに、Apple Vision フレームワークを用いて端末内（オンデバイス）でのみ顔の特徴を解析します。顔写真および解析データが開発者や第三者のサーバーへ送信・保存されることは一切ありません。</p>
+  <h2>1. 顔データ（Face Data）の収集・利用・共有・保存・保持期間について</h2>
+  <p>本アプリ「AniMe」における顔データの取り扱いは以下の通りです。</p>
+  <ul>
+    <li><strong>収集・解析する顔データ:</strong> ユーザーが明示的にカメラで撮影、または写真ライブラリから選択した写真から、Apple のオンデバイスフレームワーク（Apple Vision / <code>VNDetectFaceLandmarksRequest</code>）を用いて、輪郭の縦横比、目・眉・口の形状指標、頬および頭髪領域の平均色（RGB値）を一時的に抽出します。生体認証データや個人を特定可能な顔認識テンプレートは一切収集・作成しません。</li>
+    <li><strong>利用目的:</strong> 抽出された特徴量は、アニメ風アバターのパーツ（輪郭・目・眉・口・肌色・髪色・髪型）を自動選択するためのみに使用されます。</li>
+    <li><strong>保存場所と保持期間・削除:</strong> 顔写真および抽出された顔特徴データはすべて端末の揮発性メモリ（RAM）内のみで処理され、アバターパーツへのマッピング完了後（約1秒以内）に即座にメモリから破棄・削除されます。端末の永続ストレージにも外部サーバーにも一切保存・保持されません（保持期間：0秒）。アプリ内ギャラリーに保存されるのは、生成されたアニメパーツの選択設定（JSONテキスト）のみです。</li>
+    <li><strong>第三者への共有・開示:</strong> 顔写真および顔特徴データを開発者や広告事業者（Google AdMob を含む）その他いかなる第三者へ送信・共有・開示することも一切ありません。</li>
+  </ul>
 
   <h2>2. 利用する端末権限</h2>
   <ul>
@@ -26,7 +32,7 @@
   </ul>
 
   <h2>3. 広告の配信（Google AdMob）</h2>
-  <p>本アプリは無料提供のため、Google LLC が提供する広告配信サービス（Google AdMob）を利用しています。広告配信のため、広告識別子（IDFA）や端末情報等が取得・利用される場合があります。ユーザーは iOS のトラッキング許可設定（ATT）によりいつでも許可・拒否を選択できます。</p>
+  <p>本アプリは無料提供のため、Google LLC が提供する広告配信サービス（Google AdMob）を利用しています。広告配信のため、広告識別子（IDFA）や端末情報等が取得・利用される場合があります（顔データは広告配信には一切使用されません）。ユーザーは iOS のトラッキング許可設定（ATT）によりいつでも許可・拒否を選択できます。</p>
   <p>詳細は <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google プライバシーポリシー</a> をご確認ください。</p>
 
   <h2>4. お問い合わせ</h2>
@@ -35,10 +41,16 @@
   <div class="lang-sep"></div>
 
   <h1>Privacy Policy (AniMe)</h1>
-  <p class="meta">Last Updated: December 3, 2026</p>
+  <p class="meta">Last Updated: December 8, 2026</p>
 
-  <h2>1. Face Data Handling (100% On-Device)</h2>
-  <p>AniMe analyzes facial features strictly on your device using Apple's Vision framework. Your photos and facial feature data are never uploaded, transmitted, or stored on any external server.</p>
+  <h2>1. Face Data Collection, Use, Disclosure, Sharing, Storage, and Retention</h2>
+  <p>AniMe handles face data strictly on-device with maximum privacy protection:</p>
+  <ul>
+    <li><strong>What Face Data Is Collected:</strong> When a user explicitly selects a photo from their Photo Library or captures a photo using the Camera, AniMe uses Apple's on-device Vision framework (<code>VNDetectFaceLandmarksRequest</code>) solely to temporarily detect basic facial geometry metrics (face contour aspect ratio, eye/eyebrow/mouth landmark proportions) and average RGB color values of the cheek and hair regions. AniMe does not collect, generate, or store biometric identifiers or facial recognition templates.</li>
+    <li><strong>Planned Use of Face Data:</strong> The extracted facial metrics and colors are used exclusively to map the user's photo to stylized anime avatar parts (face shape, eyes, eyebrows, mouth, skin tone, hair color, and hairstyle).</li>
+    <li><strong>Storage, Retention, and Deletion:</strong> All face photos and extracted facial landmark data are processed strictly in volatile device memory (RAM) on the user's device and are immediately discarded and deleted from memory as soon as avatar generation finishes (within approximately 1 second). Face data is never stored on device persistent storage or on any external server (retention period: zero / not retained). Only the resulting non-biometric anime part selections (JSON configuration) are saved locally if the user chooses to save an avatar to their Gallery.</li>
+    <li><strong>Third-Party Sharing and Disclosure:</strong> AniMe never shares, discloses, sells, or transmits face photos or face data to any third parties, including advertising partners (such as Google AdMob), analytics services, or external AI servers.</li>
+  </ul>
 
   <h2>2. Device Permissions</h2>
   <ul>
@@ -47,9 +59,9 @@
   </ul>
 
   <h2>3. Advertising (Google AdMob)</h2>
-  <p>To keep AniMe free, this app uses Google AdMob to display advertisements. AdMob may collect device identifiers or usage data in accordance with <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>. You can control tracking permissions via iOS App Tracking Transparency (ATT).</p>
+  <p>To keep AniMe free, this app uses Google AdMob to display advertisements. AdMob may collect device identifiers or usage data in accordance with <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>. Face data is never used for advertising or shared with AdMob. You can control tracking permissions at any time via iOS App Tracking Transparency (ATT).</p>
 
   <h2>4. Contact</h2>
-  <p>If you have any questions, please contact us at <code>doronko.narunaru@gmail.com</code>.</p>
+  <p>If you have any questions regarding this Privacy Policy or face data handling, please contact us at <code>doronko.narunaru@gmail.com</code>.</p>
 </body>
 </html>
