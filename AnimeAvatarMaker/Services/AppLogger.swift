@@ -19,4 +19,7 @@ enum AppLogger {
 
     /// UI・全般用ロガー
     static let ui = Logger(subsystem: subsystem, category: "UI")
+
+    /// 匿名フィードバック送信用ロガー
+    static let feedback = Logger(subsystem: subsystem, category: "Feedback")
 }

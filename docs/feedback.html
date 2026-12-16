@@ -9,6 +9,15 @@
     h1 { font-size: 1.7rem; border-bottom: 2px solid #6c63ff; padding-bottom: 8px; }
     h2 { font-size: 1.2rem; margin-top: 28px; color: #333; }
     .box { background: #f6f7fb; padding: 16px 20px; border-radius: 10px; margin-top: 16px; }
+    form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    label { font-weight: 600; font-size: 0.95rem; }
+    select, textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; font-family: inherit; }
+    button { background: #6c63ff; color: #fff; border: none; border-radius: 8px; padding: 12px 18px; font-size: 1rem; font-weight: 600; cursor: pointer; align-self: flex-start; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .note { font-size: 0.85rem; color: #555; margin: 0; }
+    .status { font-size: 0.95rem; font-weight: 600; margin-top: 8px; }
+    .status.ok { color: #1a7f37; }
+    .status.err { color: #cf222e; }
   </style>
 </head>
 <body>
@@ -24,9 +33,81 @@
     </ul>
   </div>
 
+  <div class="box">
+    <h2>匿名ご要望・不具合報告フォーム / Anonymous Feedback</h2>
+    <p class="note">お名前やメールアドレスなどの個人情報は不要です。お気軽にご意見をお送りください。（No personal info required.）</p>
+    <form id="feedback-form">
+      <div>
+        <label for="category">種別 / Category</label>
+        <select id="category" name="category">
+          <option value="機能・パーツ要望">機能・パーツのリクエスト / Feature Request</option>
+          <option value="不具合報告">不具合・エラー報告 / Bug Report</option>
+          <option value="改善提案">使いやすさの改善提案 / Improvement</option>
+          <option value="その他">その他 / Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="message">メッセージ / Message</label>
+        <textarea id="message" name="message" rows="5" maxlength="2000" required placeholder="ご要望や不具合の内容をご記入ください（個人情報は入力しないでください）。"></textarea>
+      </div>
+      <button type="submit" id="submit-btn">匿名で送信する / Send Anonymously</button>
+      <p id="form-status" class="status" aria-live="polite"></p>
+    </form>
+  </div>
+
   <h2>お問い合わせ先 / Contact</h2>
-  <p>不具合のご報告やご要望は下記メールアドレスまでお気軽にご連絡ください。</p>
+  <p>個別のご返信が必要な場合は下記メールアドレスまでご連絡ください。</p>
   <p>Email: <a href="mailto:doronko.narunaru@gmail.com">doronko.narunaru@gmail.com</a></p>
   <p><a href="./privacy-policy.html">プライバシーポリシー / Privacy Policy</a></p>
+
+  <script>
+    (function () {
+      const form = document.getElementById("feedback-form");
+      const btn = document.getElementById("submit-btn");
+      const statusEl = document.getElementById("form-status");
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const category = document.getElementById("category").value;
+        const message = document.getElementById("message").value.trim();
+        if (!message) return;
+
+        btn.disabled = true;
+        statusEl.textContent = "送信中... / Sending...";
+        statusEl.className = "status";
+
+        try {
+          const res = await fetch("https://formsubmit.co/ajax/doronko.narunaru@gmail.com", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({
+              _subject: "[AniMe Web] 匿名フィードバック（" + category + "）",
+              _template: "table",
+              _captcha: "false",
+              app: "AniMe (Web Support)",
+              category: category,
+              message: message
+            })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (data && (data.success === false || data.success === "false")) {
+            throw new Error("Submit rejected");
+          }
+          form.reset();
+          statusEl.textContent = "送信しました！貴重なご意見ありがとうございます。 / Thank you for your feedback!";
+          statusEl.className = "status ok";
+        } catch (err) {
+          statusEl.textContent = "送信に失敗しました。時間をおいて再度お試しください。 / Failed to send. Please try again.";
+          statusEl.className = "status err";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

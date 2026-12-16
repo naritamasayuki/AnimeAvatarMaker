@@ -3,6 +3,7 @@ import SwiftUI
 /// アプリ情報・プライバシー・広告設定・関連アイテムを表示する設定画面
 struct SettingsView: View {
     @ObservedObject var adService: AdService
+    @State private var isShowingFeedbackSheet = false
 
     private var appVersionText: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -69,6 +70,18 @@ struct SettingsView: View {
                     }
                 }
 
+                Section {
+                    Button {
+                        isShowingFeedbackSheet = true
+                    } label: {
+                        Label(String(localized: "settings.feedback.button"), systemImage: "bubble.left.and.text.bubble.right.fill")
+                    }
+                } header: {
+                    Text(String(localized: "settings.section.feedback"))
+                } footer: {
+                    Text(String(localized: "settings.feedback.footer"))
+                }
+
                 Section(String(localized: "settings.section.about")) {
                     HStack {
                         Text(String(localized: "settings.about.version"))
@@ -79,6 +92,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle(String(localized: "tab.settings"))
+            .sheet(isPresented: $isShowingFeedbackSheet) {
+                FeedbackView()
+            }
         }
     }
 
