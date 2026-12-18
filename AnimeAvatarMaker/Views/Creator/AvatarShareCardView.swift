@@ -4,6 +4,7 @@ import SwiftUI
 struct AvatarShareCardView: View {
     let config: AvatarConfig
     let title: String
+    var showWatermark: Bool = true
 
     var body: some View {
         ZStack {
@@ -52,9 +53,11 @@ struct AvatarShareCardView: View {
 
                 Spacer(minLength: 0)
 
-                Text(String(localized: "shareCard.footer"))
-                    .font(.system(size: 26, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.9))
+                if showWatermark {
+                    Text(String(localized: "shareCard.footer"))
+                        .font(.system(size: 26, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
             }
             .padding(64)
         }

@@ -21,9 +21,53 @@ enum PhotoExportError: LocalizedError {
     }
 }
 
+/// X / Instagram / LINE 向けの最適化アイコン書き出しプラットフォーム
+enum SNSIconPlatform: String, CaseIterable, Identifiable, Sendable {
+    case x
+    case instagram
+    case line
+
+    var id: String { rawValue }
+
+    /// 各SNSのアイコン推奨サイズ（ピクセル）
+    var exportSize: CGSize {
+        switch self {
+        case .x:
+            return CGSize(width: 800, height: 800)
+        case .instagram:
+            return CGSize(width: 1080, height: 1080)
+        case .line:
+            return CGSize(width: 1080, height: 1080)
+        }
+    }
+
+    var localizedTitle: String {
+        switch self {
+        case .x:
+            return String(localized: "creator.export.sns.x")
+        case .instagram:
+            return String(localized: "creator.export.sns.instagram")
+        case .line:
+            return String(localized: "creator.export.sns.line")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .x:
+            return "at.circle.fill"
+        case .instagram:
+            return "camera.aperture"
+        case .line:
+            return "message.circle.fill"
+        }
+    }
+}
+
 /// 高解像度アバター画像のレンダリングと写真ライブラリ保存を行うサービス
 @MainActor
 final class PhotoExportService {
+    static let watermarkPreferenceKey = "exportShowWatermark"
 
     /// SwiftUI ビューを指定サイズ（ピクセル）の UIImage にレンダリングする
     func renderImage<V: View>(from view: V, size: CGSize = CGSize(width: 1024, height: 1024)) throws -> UIImage {

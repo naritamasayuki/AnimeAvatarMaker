@@ -1,9 +1,12 @@
 import PhotosUI
+import StoreKit
 import SwiftUI
 
 /// 写真からの顔解析とカスタマイズ・保存・シェアを行うメイン画面
 struct AvatarCreatorView: View {
     @ObservedObject var appState: AppState
+    @Environment(\.requestReview) private var requestReview
+    @AppStorage(PhotoExportService.watermarkPreferenceKey) private var exportShowWatermark = true
 
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var isAnalyzing = false
@@ -13,6 +16,8 @@ struct AvatarCreatorView: View {
     @State private var alertMessage: String?
     @State private var shareImage: UIImage?
     @State private var showShareSheet = false
+
+    private let reviewTracker = ReviewPromptTracker()
 
     var body: some View {
         NavigationStack {
@@ -133,6 +138,18 @@ struct AvatarCreatorView: View {
                             Label(String(localized: "creator.export.savePhoto"), systemImage: "photo.badge.arrow.down")
                         }
 
+                        Menu {
+                            ForEach(SNSIconPlatform.allCases) { platform in
+                                Button {
+                                    prepareSNSIconImage(for: platform)
+                                } label: {
+                                    Label(platform.localizedTitle, systemImage: platform.systemImage)
+                                }
+                            }
+                        } label: {
+                            Label(String(localized: "creator.export.snsMenu"), systemImage: "person.crop.circle.badge.checkmark")
+                        }
+
                         Button {
                             prepareShareImage()
                         } label: {
@@ -143,6 +160,12 @@ struct AvatarCreatorView: View {
                             prepareShareCardImage()
                         } label: {
                             Label(String(localized: "creator.export.shareCard"), systemImage: "person.text.rectangle")
+                        }
+
+                        Divider()
+
+                        Toggle(isOn: $exportShowWatermark) {
+                            Label(String(localized: "creator.export.watermarkToggle"), systemImage: "signature")
                         }
                     } label: {
                         Image(systemName: "square.and.arrow.up")
@@ -169,6 +192,7 @@ struct AvatarCreatorView: View {
                     do {
                         try appState.saveCurrentAvatar(name: avatarNameInput)
                         alertMessage = String(localized: "creator.saveDialog.success")
+                        maybeRequestReview()
                     } catch {
                         alertMessage = error.localizedDescription
                     }
@@ -224,10 +248,25 @@ struct AvatarCreatorView: View {
     private func exportToPhotos() async {
         do {
             let rendered = try appState.photoExportService.renderImage(
-                from: AvatarCanvasView(config: appState.currentConfig, showWatermark: false)
+                from: AvatarCanvasView(config: appState.currentConfig, showWatermark: exportShowWatermark)
             )
             try await appState.photoExportService.saveToPhotoLibrary(rendered)
             alertMessage = String(localized: "creator.export.savedSuccess")
+            maybeRequestReview()
+        } catch {
+            alertMessage = error.localizedDescription
+        }
+    }
+
+    private func prepareSNSIconImage(for platform: SNSIconPlatform) {
+        do {
+            let rendered = try appState.photoExportService.renderImage(
+                from: AvatarCanvasView(config: appState.currentConfig, showWatermark: exportShowWatermark),
+                size: platform.exportSize
+            )
+            shareImage = rendered
+            showShareSheet = true
+            maybeRequestReview()
         } catch {
             alertMessage = error.localizedDescription
         }
@@ -236,10 +275,11 @@ struct AvatarCreatorView: View {
     private func prepareShareImage() {
         do {
             let rendered = try appState.photoExportService.renderImage(
-                from: AvatarCanvasView(config: appState.currentConfig, showWatermark: true)
+                from: AvatarCanvasView(config: appState.currentConfig, showWatermark: exportShowWatermark)
             )
             shareImage = rendered
             showShareSheet = true
+            maybeRequestReview()
         } catch {
             alertMessage = error.localizedDescription
         }
@@ -249,13 +289,24 @@ struct AvatarCreatorView: View {
         do {
             let currentName = appState.savedAvatars.first(where: { $0.id == appState.editingAvatarID })?.name ?? ""
             let rendered = try appState.photoExportService.renderImage(
-                from: AvatarShareCardView(config: appState.currentConfig, title: currentName),
+                from: AvatarShareCardView(
+                    config: appState.currentConfig,
+                    title: currentName,
+                    showWatermark: exportShowWatermark
+                ),
                 size: CGSize(width: 1080, height: 1350)
             )
             shareImage = rendered
             showShareSheet = true
+            maybeRequestReview()
         } catch {
             alertMessage = error.localizedDescription
+        }
+    }
+
+    private func maybeRequestReview() {
+        if reviewTracker.recordPositiveActionAndShouldRequestReview() {
+            requestReview()
         }
     }
 }

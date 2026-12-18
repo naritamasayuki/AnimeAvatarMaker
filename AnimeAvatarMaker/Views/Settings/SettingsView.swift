@@ -3,6 +3,7 @@ import SwiftUI
 /// アプリ情報・プライバシー・広告設定・関連アイテムを表示する設定画面
 struct SettingsView: View {
     @ObservedObject var adService: AdService
+    @AppStorage(PhotoExportService.watermarkPreferenceKey) private var exportShowWatermark = true
     @State private var isShowingFeedbackSheet = false
 
     private var appVersionText: String {
@@ -51,6 +52,16 @@ struct SettingsView: View {
                         }
                         .disabled(adService.isShowingRewardedAd)
                     }
+                }
+
+                Section {
+                    Toggle(isOn: $exportShowWatermark) {
+                        Label(String(localized: "settings.export.watermarkToggle"), systemImage: "signature")
+                    }
+                } header: {
+                    Text(String(localized: "settings.section.export"))
+                } footer: {
+                    Text(String(localized: "settings.export.watermarkFooter"))
                 }
 
                 Section(String(localized: "settings.section.recommended")) {
