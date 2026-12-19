@@ -3,6 +3,7 @@ import SwiftUI
 /// アプリ情報・プライバシー・広告設定・関連アイテムを表示する設定画面
 struct SettingsView: View {
     @ObservedObject var adService: AdService
+    @ObservedObject var storeService: StoreService
     @AppStorage(PhotoExportService.watermarkPreferenceKey) private var exportShowWatermark = true
     @State private var isShowingFeedbackSheet = false
 
@@ -52,6 +53,69 @@ struct SettingsView: View {
                         }
                         .disabled(adService.isShowingRewardedAd)
                     }
+                }
+
+                Section {
+                    if storeService.isProUnlocked {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(String(localized: "store.pro.unlockedTitle"))
+                                    .font(.subheadline.weight(.semibold))
+                                Text(String(localized: "store.pro.unlockedBody"))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "crown.fill")
+                                .foregroundStyle(.yellow)
+                        }
+                    } else {
+                        Button {
+                            Task {
+                                await storeService.purchaseProUnlock()
+                            }
+                        } label: {
+                            HStack {
+                                Label {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(String(localized: "store.pro.title"))
+                                            .font(.subheadline.weight(.semibold))
+                                        Text(String(localized: "store.pro.description"))
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                } icon: {
+                                    Image(systemName: "crown.fill")
+                                        .foregroundStyle(.orange)
+                                }
+                                Spacer()
+                                if storeService.isPurchasing {
+                                    ProgressView()
+                                } else if let product = storeService.proProduct {
+                                    Text(product.displayPrice)
+                                        .font(.subheadline.bold())
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 4)
+                                        .background(Color.accentColor, in: Capsule())
+                                        .foregroundStyle(.white)
+                                }
+                            }
+                        }
+                        .disabled(storeService.isPurchasing)
+
+                        Button {
+                            Task {
+                                await storeService.restorePurchases()
+                            }
+                        } label: {
+                            Label(String(localized: "store.pro.restoreButton"), systemImage: "arrow.clockwise")
+                        }
+                        .disabled(storeService.isPurchasing)
+                    }
+                } header: {
+                    Text(String(localized: "settings.section.pro"))
+                } footer: {
+                    Text(String(localized: "store.pro.footer"))
                 }
 
                 Section {
@@ -105,6 +169,17 @@ struct SettingsView: View {
             .navigationTitle(String(localized: "tab.settings"))
             .sheet(isPresented: $isShowingFeedbackSheet) {
                 FeedbackView()
+            }
+            .alert(
+                String(localized: "common.notice"),
+                isPresented: Binding(
+                    get: { storeService.statusMessage != nil },
+                    set: { if !$0 { storeService.statusMessage = nil } }
+                )
+            ) {
+                Button(String(localized: "common.ok"), role: .cancel) {}
+            } message: {
+                Text(storeService.statusMessage ?? "")
             }
         }
     }

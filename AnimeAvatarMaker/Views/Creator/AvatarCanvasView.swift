@@ -231,6 +231,45 @@ private struct AvatarBackgroundView: View {
                     }
                 }
             }
+
+        case .newYearSunrise:
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(red: 1.00, green: 0.95, blue: 0.88),
+                        Color(red: 1.00, green: 0.82, blue: 0.72),
+                        Color(red: 0.96, green: 0.38, blue: 0.38)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                GeometryReader { geo in
+                    let w = geo.size.width
+                    let h = geo.size.height
+                    ZStack {
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [Color(red: 1.00, green: 0.32, blue: 0.28), Color(red: 0.96, green: 0.20, blue: 0.24)],
+                                    center: .center,
+                                    startRadius: 0,
+                                    endRadius: w * 0.28
+                                )
+                            )
+                            .frame(width: w * 0.52, height: w * 0.52)
+                            .position(x: w * 0.50, y: h * 0.44)
+                            .opacity(0.85)
+                        Circle()
+                            .fill(Color(red: 1.00, green: 0.86, blue: 0.35).opacity(0.7))
+                            .frame(width: w * 0.05)
+                            .position(x: w * 0.18, y: h * 0.20)
+                        Circle()
+                            .fill(Color(red: 1.00, green: 0.86, blue: 0.35).opacity(0.6))
+                            .frame(width: w * 0.04)
+                            .position(x: w * 0.84, y: h * 0.26)
+                    }
+                }
+            }
         }
     }
 
@@ -266,7 +305,7 @@ private struct BackHairLayer: View {
         let strokeW = max(1.5, size * 0.008)
         ZStack {
             switch style {
-            case .longStraight:
+            case .longStraight, .himeCut:
                 Path { p in
                     p.move(to: CGPoint(x: size * 0.24, y: size * 0.36))
                     p.addQuadCurve(
@@ -296,6 +335,18 @@ private struct BackHairLayer: View {
                     }
                     .stroke(lineColor, lineWidth: strokeW)
                 )
+
+            case .sideBun:
+                ForEach([-1.0, 1.0], id: \.self) { side in
+                    Circle()
+                        .fill(color.baseColor)
+                        .overlay(Circle().stroke(lineColor, lineWidth: strokeW))
+                        .frame(width: size * 0.18, height: size * 0.18)
+                        .position(
+                            x: size * (0.50 + side * 0.26),
+                            y: size * 0.21
+                        )
+                }
 
             case .wavyMedium:
                 Path { p in
@@ -995,7 +1046,7 @@ private struct FrontHairLayer: View {
 
                 // スタイル別の前髪シルエット
                 switch style {
-                case .mash, .bob:
+                case .mash, .bob, .himeCut:
                     p.addQuadCurve(
                         to: CGPoint(x: size * 0.24, y: size * 0.47),
                         control: CGPoint(x: size * 0.50, y: size * 0.38)
@@ -1155,6 +1206,79 @@ private struct GlassesLayer: View {
                     .overlay(Circle().stroke(lineColor, lineWidth: strokeW * 0.8))
                     .frame(width: size * 0.036, height: size * 0.036)
                     .position(x: cx, y: cy)
+            }
+        case .newYearHairpin:
+            ZStack {
+                let cx = size * 0.72
+                let cy = size * 0.25
+                // 金色のさがり飾り
+                ForEach([-1, 0, 1], id: \.self) { idx in
+                    Path { p in
+                        let startX = cx + CGFloat(idx) * size * 0.015
+                        p.move(to: CGPoint(x: startX, y: cy + size * 0.02))
+                        p.addLine(to: CGPoint(x: startX + size * 0.01, y: cy + size * 0.11))
+                    }
+                    .stroke(Color(red: 0.96, green: 0.76, blue: 0.24), style: StrokeStyle(lineWidth: strokeW * 1.1, lineCap: .round))
+                }
+                // 紅梅の花びら
+                ForEach(0..<5, id: \.self) { i in
+                    let angle = Double(i) * (.pi * 2.0 / 5.0)
+                    Circle()
+                        .fill(Color(red: 0.96, green: 0.26, blue: 0.38))
+                        .overlay(Circle().stroke(lineColor, lineWidth: strokeW * 0.6))
+                        .frame(width: size * 0.042, height: size * 0.042)
+                        .position(
+                            x: cx + CGFloat(cos(angle)) * size * 0.028,
+                            y: cy + CGFloat(sin(angle)) * size * 0.028
+                        )
+                }
+                Circle()
+                    .fill(Color(red: 1.00, green: 0.86, blue: 0.30))
+                    .frame(width: size * 0.028, height: size * 0.028)
+                    .position(x: cx, y: cy)
+            }
+        case .festiveCrown:
+            ZStack {
+                Path { p in
+                    let baseY = size * 0.185
+                    let leftX = size * 0.39
+                    let rightX = size * 0.61
+                    p.move(to: CGPoint(x: leftX, y: baseY))
+                    p.addLine(to: CGPoint(x: leftX + size * 0.015, y: baseY - size * 0.075))
+                    p.addLine(to: CGPoint(x: size * 0.455, y: baseY - size * 0.035))
+                    p.addLine(to: CGPoint(x: size * 0.50, y: baseY - size * 0.095))
+                    p.addLine(to: CGPoint(x: size * 0.545, y: baseY - size * 0.035))
+                    p.addLine(to: CGPoint(x: rightX - size * 0.015, y: baseY - size * 0.075))
+                    p.addLine(to: CGPoint(x: rightX, y: baseY))
+                    p.closeSubpath()
+                }
+                .fill(
+                    LinearGradient(
+                        colors: [Color(red: 1.00, green: 0.86, blue: 0.28), Color(red: 0.94, green: 0.66, blue: 0.14)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .overlay(
+                    Path { p in
+                        let baseY = size * 0.185
+                        let leftX = size * 0.39
+                        let rightX = size * 0.61
+                        p.move(to: CGPoint(x: leftX, y: baseY))
+                        p.addLine(to: CGPoint(x: leftX + size * 0.015, y: baseY - size * 0.075))
+                        p.addLine(to: CGPoint(x: size * 0.455, y: baseY - size * 0.035))
+                        p.addLine(to: CGPoint(x: size * 0.50, y: baseY - size * 0.095))
+                        p.addLine(to: CGPoint(x: size * 0.545, y: baseY - size * 0.035))
+                        p.addLine(to: CGPoint(x: rightX - size * 0.015, y: baseY - size * 0.075))
+                        p.addLine(to: CGPoint(x: rightX, y: baseY))
+                        p.closeSubpath()
+                    }
+                    .stroke(lineColor, style: StrokeStyle(lineWidth: strokeW, lineJoin: .round))
+                )
+                Circle()
+                    .fill(Color(red: 0.95, green: 0.25, blue: 0.35))
+                    .frame(width: size * 0.026, height: size * 0.026)
+                    .position(x: size * 0.50, y: size * 0.155)
             }
         }
     }

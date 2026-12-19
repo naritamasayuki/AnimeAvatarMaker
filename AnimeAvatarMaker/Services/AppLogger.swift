@@ -22,4 +22,7 @@ enum AppLogger {
 
     /// 匿名フィードバック送信用ロガー
     static let feedback = Logger(subsystem: subsystem, category: "Feedback")
+
+    /// StoreKit 課金用ロガー
+    static let store = Logger(subsystem: subsystem, category: "Store")
 }

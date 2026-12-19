@@ -21,18 +21,31 @@ final class AppState: ObservableObject {
     let faceAnalysisService: FaceAnalysisService
     let photoExportService: PhotoExportService
     let adService: AdService
+    let storeService: StoreService
+
+    private var cancellables = Set<AnyCancellable>()
 
     init(
         storageService: AvatarStorageService? = nil,
         faceAnalysisService: FaceAnalysisService = FaceAnalysisService(),
         photoExportService: PhotoExportService? = nil,
-        adService: AdService? = nil
+        adService: AdService? = nil,
+        storeService: StoreService? = nil
     ) {
         self.storageService = storageService ?? AvatarStorageService()
         self.faceAnalysisService = faceAnalysisService
         self.photoExportService = photoExportService ?? PhotoExportService()
         self.adService = adService ?? AdService()
+        self.storeService = storeService ?? StoreService()
         self.savedAvatars = self.storageService.loadAll()
+
+        self.adService.applyProUnlock(self.storeService.isProUnlocked)
+        self.storeService.$isProUnlocked
+            .receive(on: RunLoop.main)
+            .sink { [weak self] unlocked in
+                self?.adService.applyProUnlock(unlocked)
+            }
+            .store(in: &cancellables)
     }
 
     /// 現在のキャラをギャラリーへ保存する

@@ -32,6 +32,7 @@ final class AdService: NSObject, ObservableObject, FullScreenContentDelegate {
     }
 
     @Published private(set) var unlockedRewardedBackgrounds: Bool
+    @Published private(set) var isProAdFree: Bool = false
     @Published private(set) var isShowingRewardedAd = false
     @Published var lastAdMessage: String?
 
@@ -125,6 +126,16 @@ final class AdService: NSObject, ObservableObject, FullScreenContentDelegate {
         defaults.set(Self.todayString(), forKey: unlockedKey)
         lastAdMessage = String(localized: "ads.rewarded.unlockedSuccess")
         AppLogger.ads.info("リワード報酬付与・スペシャル背景アンロック")
+    }
+
+    /// Pro 買い切り購入による広告非表示・全背景アンロック状態を同期する
+    func applyProUnlock(_ unlocked: Bool) {
+        isProAdFree = unlocked
+        if unlocked {
+            unlockedRewardedBackgrounds = true
+        } else {
+            unlockedRewardedBackgrounds = Self.isUnlockedToday(defaults: defaults, key: unlockedKey)
+        }
     }
 
     /// テスト用リセット

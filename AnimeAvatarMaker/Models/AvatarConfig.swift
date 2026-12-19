@@ -341,6 +341,8 @@ enum HairStyle: String, CaseIterable, Codable, Identifiable, Sendable {
     case twinTails
     case wavyMedium
     case spikyShort
+    case himeCut
+    case sideBun
 
     var id: String { rawValue }
 
@@ -356,6 +358,8 @@ enum HairStyle: String, CaseIterable, Codable, Identifiable, Sendable {
         case .twinTails: return String(localized: "hairStyle.twinTails")
         case .wavyMedium: return String(localized: "hairStyle.wavyMedium")
         case .spikyShort: return String(localized: "hairStyle.spikyShort")
+        case .himeCut: return String(localized: "hairStyle.himeCut")
+        case .sideBun: return String(localized: "hairStyle.sideBun")
         }
     }
 }
@@ -440,6 +444,8 @@ enum AccessoryStyle: String, CaseIterable, Codable, Identifiable, Sendable {
     case earrings
     case catEars
     case ribbon
+    case newYearHairpin
+    case festiveCrown
 
     var id: String { rawValue }
 
@@ -453,6 +459,8 @@ enum AccessoryStyle: String, CaseIterable, Codable, Identifiable, Sendable {
         case .earrings: return String(localized: "accessory.earrings")
         case .catEars: return String(localized: "accessory.catEars")
         case .ribbon: return String(localized: "accessory.ribbon")
+        case .newYearHairpin: return String(localized: "accessory.newYearHairpin")
+        case .festiveCrown: return String(localized: "accessory.festiveCrown")
         }
     }
 }
@@ -521,13 +529,14 @@ enum BackgroundStyle: String, CaseIterable, Codable, Identifiable, Sendable {
     case starryNight
     case neonCyber
     case animeSpeedLines
+    case newYearSunrise
 
     var id: String { rawValue }
 
     /// リワード広告視聴でアンロックされるスペシャル背景かどうか
     var isRewarded: Bool {
         switch self {
-        case .starryNight, .neonCyber, .animeSpeedLines:
+        case .starryNight, .neonCyber, .animeSpeedLines, .newYearSunrise:
             return true
         case .pastelBlue, .sakura, .sunset, .mintBreeze, .cleanWhite:
             return false
@@ -544,6 +553,7 @@ enum BackgroundStyle: String, CaseIterable, Codable, Identifiable, Sendable {
         case .starryNight: return String(localized: "background.starryNight")
         case .neonCyber: return String(localized: "background.neonCyber")
         case .animeSpeedLines: return String(localized: "background.animeSpeedLines")
+        case .newYearSunrise: return String(localized: "background.newYearSunrise")
         }
     }
 }

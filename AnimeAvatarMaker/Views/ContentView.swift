@@ -19,15 +19,16 @@ struct ContentView: View {
                     }
                     .tag(AppState.Tab.gallery)
 
-                SettingsView(adService: appState.adService)
+                SettingsView(adService: appState.adService, storeService: appState.storeService)
                     .tabItem {
                         Label(String(localized: "tab.settings"), systemImage: "gearshape")
                     }
                     .tag(AppState.Tab.settings)
             }
 
-            // 全画面共通の下部バナー広告枠（広告のみの収益モデル）
-            AdBannerView()
+            if !appState.storeService.isProUnlocked {
+                AdBannerView()
+            }
         }
     }
 }
