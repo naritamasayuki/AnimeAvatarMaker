@@ -16,6 +16,8 @@ struct AvatarCreatorView: View {
     @State private var alertMessage: String?
     @State private var shareImage: UIImage?
     @State private var showShareSheet = false
+    @State private var pickedSourceImage: UIImage?
+    @State private var showPhotoToAnimeSheet = false
 
     private let reviewTracker = ReviewPromptTracker()
 
@@ -207,7 +209,18 @@ struct AvatarCreatorView: View {
             }
             .sheet(isPresented: $showCamera) {
                 CameraPickerView { image in
-                    Task { await runFaceAnalysis(on: image) }
+                    pickedSourceImage = image
+                    showPhotoToAnimeSheet = true
+                }
+            }
+            .sheet(isPresented: $showPhotoToAnimeSheet) {
+                if let pickedSourceImage {
+                    PhotoToAnimeSheetView(
+                        sourceImage: pickedSourceImage,
+                        photoExportService: appState.photoExportService
+                    ) {
+                        Task { await runFaceAnalysis(on: pickedSourceImage) }
+                    }
                 }
             }
             .sheet(isPresented: $showShareSheet) {
@@ -249,7 +262,8 @@ struct AvatarCreatorView: View {
                 alertMessage = FaceAnalysisError.invalidImage.localizedDescription
                 return
             }
-            await runFaceAnalysis(on: image)
+            pickedSourceImage = image
+            showPhotoToAnimeSheet = true
         } catch {
             AppLogger.faceAnalysis.error("写真データの読み込みに失敗しました: \(error.localizedDescription)")
             alertMessage = FaceAnalysisError.invalidImage.localizedDescription
