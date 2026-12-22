@@ -5937,6 +5937,62 @@
           }
         }
       }
+    },
+    "creator.action.photoHero": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真からアニメを作成！"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Anime from Photo!"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从照片生成动漫头像！"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從照片生成動漫頭像！"
+          }
+        }
+      }
+    },
+    "creator.action.photoHint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上のボタンを押して写真を選ぶだけで、約0.5秒で自動生成します（端末内処理・送信ゼロ）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap above to pick a photo and auto-generate in ~0.5s (100% on-device)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击上方按钮选择照片，约0.5秒自动生成（完全端侧处理）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點擊上方按鈕選擇照片，約0.5秒自動生成（完全裝置端處理）"
+          }
+        }
+      }
     }
   }
 }

@@ -481,14 +481,14 @@ private struct OutfitLayer: View {
     var body: some View {
         let strokeW = max(1.5, size * 0.008)
         ZStack {
-            // 首
-            RoundedRectangle(cornerRadius: size * 0.04)
+            // 首（小顔バランスでスッキリ細めに）
+            RoundedRectangle(cornerRadius: size * 0.035)
                 .fill(skinTone.baseColor)
                 .overlay(
-                    RoundedRectangle(cornerRadius: size * 0.04)
-                        .stroke(lineColor, lineWidth: strokeW)
+                    RoundedRectangle(cornerRadius: size * 0.035)
+                        .stroke(lineColor, lineWidth: strokeW * 0.9)
                 )
-                .frame(width: size * 0.16, height: size * 0.18)
+                .frame(width: size * 0.13, height: size * 0.17)
                 .position(x: size * 0.50, y: size * 0.74)
 
             // 顎下のアニメ影
@@ -708,11 +708,30 @@ private struct BlushLayer: View {
 
     var body: some View {
         ForEach([-1.0, 1.0], id: \.self) { side in
-            Ellipse()
-                .fill(Color(red: 1.0, green: 0.52, blue: 0.58).opacity(0.32))
-                .frame(width: size * 0.085, height: size * 0.042)
-                .blur(radius: size * 0.012)
-                .position(x: size * (0.50 + side * 0.135), y: size * 0.565)
+            let cx = size * (0.50 + side * 0.155)
+            let cy = size * 0.562
+            ZStack {
+                Ellipse()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(red: 1.0, green: 0.48, blue: 0.60).opacity(0.42),
+                                Color(red: 1.0, green: 0.62, blue: 0.72).opacity(0.0)
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: size * 0.062
+                        )
+                    )
+                    .frame(width: size * 0.125, height: size * 0.065)
+                    .position(x: cx, y: cy)
+
+                // 可愛いアニメ風のツヤ点（光沢）
+                Circle()
+                    .fill(Color.white.opacity(0.65))
+                    .frame(width: size * 0.013, height: size * 0.013)
+                    .position(x: cx + side * size * 0.018, y: cy - size * 0.008)
+            }
         }
     }
 }
@@ -903,74 +922,137 @@ private struct SingleAnimeEye: View {
         } else {
             let eyeHeight: CGFloat = {
                 switch style {
-                case .bright, .sparkle, .wink: return size * 0.095
-                case .gentle: return size * 0.088
-                case .cat: return size * 0.085
-                case .cool: return size * 0.070
+                case .bright, .sparkle, .wink: return size * 0.118
+                case .gentle: return size * 0.110
+                case .cat: return size * 0.105
+                case .cool: return size * 0.086
                 }
             }()
-            let eyeWidth = size * 0.095
+            let eyeWidth = size * 0.112
             let slantAngle: Angle = {
                 let sign: Double = isLeft ? 1 : -1
                 switch style {
-                case .cat: return .degrees(sign * -7)
-                case .gentle: return .degrees(sign * 6)
+                case .cat: return .degrees(sign * -8)
+                case .gentle: return .degrees(sign * 7)
                 default: return .zero
                 }
             }()
+            let outerSign: CGFloat = isLeft ? -1 : 1
 
             ZStack {
-                // 白目
-                RoundedRectangle(cornerRadius: eyeHeight * 0.45)
-                    .fill(.white)
-                    .frame(width: eyeWidth, height: eyeHeight)
-
-                // 虹彩グラデーション
+                // 白目（上部にごく淡い影を入れてうるうる立体感）
                 Ellipse()
                     .fill(
                         LinearGradient(
-                            colors: [color.color, color.highlightColor],
+                            colors: [
+                                Color(red: 0.88, green: 0.86, blue: 0.94),
+                                .white,
+                                .white
+                            ],
                             startPoint: .top,
                             endPoint: .bottom
                         )
                     )
-                    .frame(width: eyeWidth * 0.64, height: eyeHeight * 0.88)
+                    .frame(width: eyeWidth, height: eyeHeight)
+
+                // 虹彩グラデーション（3層で宝石のような輝き）
+                Ellipse()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                lineColor.opacity(0.92),
+                                color.color,
+                                color.highlightColor
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: eyeWidth * 0.72, height: eyeHeight * 0.88)
+                    .offset(y: eyeHeight * 0.02)
+
+                // 下部の三日月反射光
+                Ellipse()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.0), color.highlightColor.opacity(0.9)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: eyeWidth * 0.50, height: eyeHeight * 0.28)
+                    .offset(y: eyeHeight * 0.24)
 
                 // 瞳孔
-                Circle()
-                    .fill(lineColor)
-                    .frame(width: eyeWidth * 0.28, height: eyeWidth * 0.28)
-                    .offset(y: -eyeHeight * 0.04)
+                Ellipse()
+                    .fill(lineColor.opacity(0.92))
+                    .frame(width: eyeWidth * 0.34, height: eyeHeight * 0.42)
+                    .offset(y: -eyeHeight * 0.03)
 
-                // アニメ風大小2点ハイライト
+                // アニメ風大小ハイライト
                 Circle()
                     .fill(.white)
-                    .frame(width: eyeWidth * 0.22, height: eyeWidth * 0.22)
-                    .offset(x: -eyeWidth * 0.14, y: -eyeHeight * 0.20)
+                    .frame(width: eyeWidth * 0.27, height: eyeWidth * 0.27)
+                    .offset(x: -eyeWidth * 0.16, y: -eyeHeight * 0.20)
 
                 Circle()
-                    .fill(.white.opacity(0.9))
-                    .frame(width: eyeWidth * 0.11, height: eyeWidth * 0.11)
-                    .offset(x: eyeWidth * 0.14, y: eyeHeight * 0.18)
+                    .fill(.white.opacity(0.92))
+                    .frame(width: eyeWidth * 0.12, height: eyeWidth * 0.12)
+                    .offset(x: eyeWidth * 0.16, y: eyeHeight * 0.19)
+
+                Circle()
+                    .fill(.white.opacity(0.75))
+                    .frame(width: eyeWidth * 0.075, height: eyeWidth * 0.075)
+                    .offset(x: eyeWidth * 0.02, y: -eyeHeight * 0.27)
 
                 if style == .sparkle {
                     Image(systemName: "sparkle")
-                        .font(.system(size: eyeWidth * 0.22, weight: .bold))
+                        .font(.system(size: eyeWidth * 0.26, weight: .bold))
                         .foregroundStyle(.white)
-                        .offset(x: eyeWidth * 0.14, y: -eyeHeight * 0.16)
+                        .offset(x: eyeWidth * 0.18, y: -eyeHeight * 0.12)
                 }
 
-                // 上まつ毛ライン
+                // 上まつ毛＆目尻アイライン（相対座標で確実に中央配置）
                 Path { p in
-                    p.move(to: CGPoint(x: -eyeWidth * 0.56, y: -eyeHeight * 0.15))
+                    let w = eyeWidth
+                    let h = eyeHeight
+                    let startX = isLeft ? w * -0.06 : w * 0.02
+                    let endX = isLeft ? w * 0.98 : w * 1.06
+                    p.move(to: CGPoint(x: startX, y: h * 0.34))
                     p.addQuadCurve(
-                        to: CGPoint(x: eyeWidth * 0.56, y: -eyeHeight * 0.15),
-                        control: CGPoint(x: 0, y: -eyeHeight * 0.68)
+                        to: CGPoint(x: endX, y: h * 0.34),
+                        control: CGPoint(x: w * 0.50, y: h * -0.06)
+                    )
+                    // 目尻のキュッとしたハネ
+                    let flickStartX = isLeft ? w * -0.04 : w * 1.04
+                    let flickTipX = isLeft ? w * -0.14 : w * 1.14
+                    p.move(to: CGPoint(x: flickStartX, y: h * 0.32))
+                    p.addLine(to: CGPoint(x: flickTipX, y: h * 0.22))
+                }
+                .stroke(lineColor, style: StrokeStyle(lineWidth: strokeW * 2.1, lineCap: .round, lineJoin: .round))
+                .frame(width: eyeWidth, height: eyeHeight)
+
+                // 二重ライン
+                Path { p in
+                    p.move(to: CGPoint(x: eyeWidth * 0.18, y: eyeHeight * -0.05))
+                    p.addQuadCurve(
+                        to: CGPoint(x: eyeWidth * 0.82, y: eyeHeight * -0.05),
+                        control: CGPoint(x: eyeWidth * 0.50, y: eyeHeight * -0.16)
                     )
                 }
-                .stroke(lineColor, style: StrokeStyle(lineWidth: strokeW * 1.45, lineCap: .round))
+                .stroke(lineColor.opacity(0.35), style: StrokeStyle(lineWidth: strokeW * 0.7, lineCap: .round))
                 .frame(width: eyeWidth, height: eyeHeight)
-                .offset(x: eyeWidth * 0.5, y: eyeHeight * 0.5)
+
+                // さりげない下まつ毛ライン
+                Path { p in
+                    p.move(to: CGPoint(x: eyeWidth * (0.50 + outerSign * 0.10), y: eyeHeight * 0.97))
+                    p.addQuadCurve(
+                        to: CGPoint(x: eyeWidth * (0.50 + outerSign * 0.32), y: eyeHeight * 0.91),
+                        control: CGPoint(x: eyeWidth * (0.50 + outerSign * 0.22), y: eyeHeight * 0.98)
+                    )
+                }
+                .stroke(lineColor.opacity(0.42), style: StrokeStyle(lineWidth: strokeW * 0.75, lineCap: .round))
+                .frame(width: eyeWidth, height: eyeHeight)
             }
             .rotationEffect(slantAngle)
             .position(x: centerX, y: centerY)
@@ -1029,93 +1111,133 @@ private struct FrontHairLayer: View {
 
     var body: some View {
         let strokeW = max(1.5, size * 0.008)
+        let hairGradient = LinearGradient(
+            colors: [
+                color.highlightColor.opacity(0.95),
+                color.baseColor,
+                color.baseColor
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+
         ZStack {
-            // 頭頂部ベース
-            Path { p in
-                p.move(to: CGPoint(x: size * 0.24, y: size * 0.47))
+            // 小顔に見せる両サイドのふわっと後れ毛・もみあげ
+            ForEach([-1.0, 1.0], id: \.self) { side in
+                Path { p in
+                    let outerX = size * (0.50 + side * 0.285)
+                    let innerX = size * (0.50 + side * 0.215)
+                    let tipX = size * (0.50 + side * (style == .himeCut ? 0.225 : 0.205))
+                    let tipY = size * (style == .himeCut ? 0.69 : 0.64)
+                    p.move(to: CGPoint(x: outerX, y: size * 0.36))
+                    p.addQuadCurve(
+                        to: CGPoint(x: tipX, y: tipY),
+                        control: CGPoint(x: size * (0.50 + side * 0.295), y: size * 0.56)
+                    )
+                    if style == .himeCut {
+                        p.addLine(to: CGPoint(x: size * (0.50 + side * 0.19), y: tipY))
+                    }
+                    p.addQuadCurve(
+                        to: CGPoint(x: innerX, y: size * 0.36),
+                        control: CGPoint(x: size * (0.50 + side * 0.21), y: size * 0.54)
+                    )
+                    p.closeSubpath()
+                }
+                .fill(hairGradient)
+                .overlay(
+                    Path { p in
+                        let outerX = size * (0.50 + side * 0.285)
+                        let tipX = size * (0.50 + side * (style == .himeCut ? 0.225 : 0.205))
+                        let tipY = size * (style == .himeCut ? 0.69 : 0.64)
+                        p.move(to: CGPoint(x: outerX, y: size * 0.36))
+                        p.addQuadCurve(
+                            to: CGPoint(x: tipX, y: tipY),
+                            control: CGPoint(x: size * (0.50 + side * 0.295), y: size * 0.56)
+                        )
+                    }
+                    .stroke(lineColor, style: StrokeStyle(lineWidth: strokeW * 0.9, lineCap: .round))
+                )
+            }
+
+            // 頭頂部ベース＆前髪シルエット
+            let frontHairPath = Path { p in
+                p.move(to: CGPoint(x: size * 0.215, y: size * 0.45))
                 p.addCurve(
-                    to: CGPoint(x: size * 0.50, y: size * 0.16),
-                    control1: CGPoint(x: size * 0.22, y: size * 0.26),
-                    control2: CGPoint(x: size * 0.35, y: size * 0.16)
+                    to: CGPoint(x: size * 0.50, y: size * 0.145),
+                    control1: CGPoint(x: size * 0.19, y: size * 0.23),
+                    control2: CGPoint(x: size * 0.34, y: size * 0.14)
                 )
                 p.addCurve(
-                    to: CGPoint(x: size * 0.76, y: size * 0.47),
-                    control1: CGPoint(x: size * 0.65, y: size * 0.16),
-                    control2: CGPoint(x: size * 0.78, y: size * 0.26)
+                    to: CGPoint(x: size * 0.785, y: size * 0.45),
+                    control1: CGPoint(x: size * 0.66, y: size * 0.14),
+                    control2: CGPoint(x: size * 0.81, y: size * 0.23)
                 )
 
-                // スタイル別の前髪シルエット
+                // スタイル別の軽やかなアニメ前髪
                 switch style {
                 case .mash, .bob, .himeCut:
-                    p.addQuadCurve(
-                        to: CGPoint(x: size * 0.24, y: size * 0.47),
-                        control: CGPoint(x: size * 0.50, y: size * 0.38)
-                    )
+                    p.addQuadCurve(to: CGPoint(x: size * 0.68, y: size * 0.39), control: CGPoint(x: size * 0.75, y: size * 0.42))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.61, y: size * 0.43), control: CGPoint(x: size * 0.64, y: size * 0.38))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.54, y: size * 0.40), control: CGPoint(x: size * 0.57, y: size * 0.43))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.48, y: size * 0.435), control: CGPoint(x: size * 0.51, y: size * 0.38))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.40, y: size * 0.40), control: CGPoint(x: size * 0.44, y: size * 0.43))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.32, y: size * 0.42), control: CGPoint(x: size * 0.36, y: size * 0.38))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.215, y: size * 0.45), control: CGPoint(x: size * 0.26, y: size * 0.43))
                 case .centerPart:
                     p.addQuadCurve(
-                        to: CGPoint(x: size * 0.50, y: size * 0.27),
-                        control: CGPoint(x: size * 0.64, y: size * 0.38)
+                        to: CGPoint(x: size * 0.50, y: size * 0.26),
+                        control: CGPoint(x: size * 0.65, y: size * 0.42)
                     )
                     p.addQuadCurve(
-                        to: CGPoint(x: size * 0.24, y: size * 0.47),
-                        control: CGPoint(x: size * 0.36, y: size * 0.38)
+                        to: CGPoint(x: size * 0.215, y: size * 0.45),
+                        control: CGPoint(x: size * 0.35, y: size * 0.42)
                     )
                 case .spikyShort:
-                    p.addLine(to: CGPoint(x: size * 0.66, y: size * 0.34))
-                    p.addLine(to: CGPoint(x: size * 0.58, y: size * 0.41))
-                    p.addLine(to: CGPoint(x: size * 0.50, y: size * 0.31))
-                    p.addLine(to: CGPoint(x: size * 0.42, y: size * 0.41))
+                    p.addLine(to: CGPoint(x: size * 0.67, y: size * 0.34))
+                    p.addLine(to: CGPoint(x: size * 0.59, y: size * 0.425))
+                    p.addLine(to: CGPoint(x: size * 0.51, y: size * 0.31))
+                    p.addLine(to: CGPoint(x: size * 0.43, y: size * 0.43))
                     p.addLine(to: CGPoint(x: size * 0.34, y: size * 0.34))
-                    p.addLine(to: CGPoint(x: size * 0.24, y: size * 0.47))
+                    p.addLine(to: CGPoint(x: size * 0.215, y: size * 0.45))
                 default:
-                    // 自然なアニメ束感前髪
-                    p.addLine(to: CGPoint(x: size * 0.68, y: size * 0.38))
-                    p.addQuadCurve(
-                        to: CGPoint(x: size * 0.56, y: size * 0.43),
-                        control: CGPoint(x: size * 0.62, y: size * 0.35)
-                    )
-                    p.addQuadCurve(
-                        to: CGPoint(x: size * 0.45, y: size * 0.44),
-                        control: CGPoint(x: size * 0.50, y: size * 0.33)
-                    )
-                    p.addQuadCurve(
-                        to: CGPoint(x: size * 0.33, y: size * 0.40),
-                        control: CGPoint(x: size * 0.39, y: size * 0.34)
-                    )
-                    p.addLine(to: CGPoint(x: size * 0.24, y: size * 0.47))
+                    // 立体感のあるソフトな5束アニメ前髪
+                    p.addQuadCurve(to: CGPoint(x: size * 0.69, y: size * 0.39), control: CGPoint(x: size * 0.74, y: size * 0.46))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.59, y: size * 0.44), control: CGPoint(x: size * 0.64, y: size * 0.36))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.49, y: size * 0.455), control: CGPoint(x: size * 0.54, y: size * 0.32))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.38, y: size * 0.435), control: CGPoint(x: size * 0.43, y: size * 0.33))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.29, y: size * 0.40), control: CGPoint(x: size * 0.33, y: size * 0.35))
+                    p.addQuadCurve(to: CGPoint(x: size * 0.215, y: size * 0.45), control: CGPoint(x: size * 0.25, y: size * 0.45))
                 }
                 p.closeSubpath()
             }
-            .fill(color.baseColor)
-            .overlay(
-                Path { p in
-                    p.move(to: CGPoint(x: size * 0.24, y: size * 0.47))
-                    p.addCurve(
-                        to: CGPoint(x: size * 0.50, y: size * 0.16),
-                        control1: CGPoint(x: size * 0.22, y: size * 0.26),
-                        control2: CGPoint(x: size * 0.35, y: size * 0.16)
-                    )
-                    p.addCurve(
-                        to: CGPoint(x: size * 0.76, y: size * 0.47),
-                        control1: CGPoint(x: size * 0.65, y: size * 0.16),
-                        control2: CGPoint(x: size * 0.78, y: size * 0.26)
-                    )
-                }
-                .stroke(lineColor, lineWidth: strokeW)
-            )
 
-            // 天使の輪（アニメハイライト）
+            frontHairPath
+                .fill(hairGradient)
+                .overlay(
+                    frontHairPath
+                        .stroke(lineColor, style: StrokeStyle(lineWidth: strokeW * 0.9, lineCap: .round, lineJoin: .round))
+                )
+
+            // ふわっと可愛いアニメ風の天使の輪ハイライト（破線ではなく滑らかな光沢）
+            ForEach([0.33, 0.46, 0.60], id: \.self) { centerFrac in
+                let widthFrac: CGFloat = centerFrac == 0.46 ? 0.052 : 0.036
+                Ellipse()
+                    .fill(color.highlightColor.opacity(0.68))
+                    .frame(width: size * widthFrac * 2.1, height: size * 0.036)
+                    .rotationEffect(.degrees(centerFrac < 0.45 ? -10 : (centerFrac > 0.55 ? 10 : 0)))
+                    .position(x: size * centerFrac, y: size * 0.275)
+            }
+
+            // 頭頂部の可愛いアホ毛ワンポイント
             Path { p in
-                p.move(to: CGPoint(x: size * 0.34, y: size * 0.27))
-                p.addQuadCurve(
-                    to: CGPoint(x: size * 0.66, y: size * 0.27),
-                    control: CGPoint(x: size * 0.50, y: size * 0.23)
+                p.move(to: CGPoint(x: size * 0.495, y: size * 0.15))
+                p.addCurve(
+                    to: CGPoint(x: size * 0.555, y: size * 0.095),
+                    control1: CGPoint(x: size * 0.47, y: size * 0.095),
+                    control2: CGPoint(x: size * 0.525, y: size * 0.085)
                 )
             }
-            .stroke(
-                color.highlightColor.opacity(0.65),
-                style: StrokeStyle(lineWidth: max(3, size * 0.022), lineCap: .round, dash: [size * 0.08, size * 0.03])
-            )
+            .stroke(color.baseColor, style: StrokeStyle(lineWidth: max(2.2, size * 0.015), lineCap: .round))
         }
     }
 }

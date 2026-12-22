@@ -61,42 +61,71 @@ struct AvatarCreatorView: View {
                         }
                     }
 
-                    // 写真選択・カメラ・ランダム・保存アクションバー
-                    HStack(spacing: 10) {
-                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                            Label(String(localized: "creator.action.photo"), systemImage: "photo.on.rectangle")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(Color.accentColor, in: Capsule())
-                                .foregroundStyle(.white)
-                        }
-
-                        Button {
-                            showCamera = true
-                        } label: {
-                            Label(String(localized: "creator.action.camera"), systemImage: "camera.fill")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(Color.accentColor.opacity(0.15), in: Capsule())
-                                .foregroundStyle(Color.accentColor)
-                        }
-
-                        Button {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                appState.currentConfig = AvatarConfig.random(
-                                    includeRewardedBackgrounds: appState.adService.unlockedRewardedBackgrounds
+                    // 写真選択（メインCTA）・カメラ・ランダムアクションバー
+                    VStack(spacing: 8) {
+                        HStack(spacing: 10) {
+                            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "sparkles")
+                                        .font(.subheadline.bold())
+                                    Text(String(localized: "creator.action.photoHero"))
+                                        .font(.subheadline.bold())
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(
+                                    LinearGradient(
+                                        colors: [
+                                            Color(red: 1.00, green: 0.40, blue: 0.66),
+                                            Color(red: 0.72, green: 0.42, blue: 0.96)
+                                        ],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ),
+                                    in: Capsule()
                                 )
-                                appState.analysisSummary = nil
+                                .foregroundStyle(.white)
+                                .shadow(color: Color(red: 1.00, green: 0.40, blue: 0.66).opacity(0.35), radius: 8, y: 4)
                             }
-                        } label: {
-                            Image(systemName: "dice.fill")
-                                .font(.subheadline)
-                                .padding(8)
-                                .background(Color(.secondarySystemBackground), in: Circle())
+
+                            Button {
+                                showCamera = true
+                            } label: {
+                                VStack(spacing: 2) {
+                                    Image(systemName: "camera.fill")
+                                        .font(.subheadline.bold())
+                                    Text(String(localized: "creator.action.camera"))
+                                        .font(.caption2.bold())
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(Color(red: 1.00, green: 0.44, blue: 0.68).opacity(0.14), in: RoundedRectangle(cornerRadius: 16))
+                                .foregroundStyle(Color(red: 0.88, green: 0.28, blue: 0.54))
+                            }
+
+                            Button {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                                    appState.currentConfig = AvatarConfig.random(
+                                        includeRewardedBackgrounds: appState.adService.unlockedRewardedBackgrounds
+                                    )
+                                    appState.analysisSummary = nil
+                                }
+                            } label: {
+                                Image(systemName: "dice.fill")
+                                    .font(.title3)
+                                    .padding(11)
+                                    .background(Color(.secondarySystemBackground), in: Circle())
+                                    .foregroundStyle(Color(red: 0.62, green: 0.40, blue: 0.92))
+                            }
+                            .accessibilityLabel(String(localized: "creator.action.random"))
                         }
-                        .accessibilityLabel(String(localized: "creator.action.random"))
+                        .padding(.horizontal, 16)
+
+                        if appState.analysisSummary == nil {
+                            Text(String(localized: "creator.action.photoHint"))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .padding(.top, 8)

@@ -112,4 +112,60 @@ struct FaceAnalysisServiceTests {
             #expect(hair.r < 0.35 && hair.r >= 0.0)
         }
     }
+
+    @Test("瞳色・服装色・前髪なしセンターパート・太眉・開口・メガネが高精度にマッピングされること")
+    func highPrecisionFeaturesMapping() {
+        let features = ExtractedFaceFeatures(
+            faceCount: 1,
+            faceAspectRatio: 1.18,
+            jawSharpness: 0.45,
+            eyeOpenness: 0.44,
+            eyeSlant: 0.0,
+            eyebrowSlope: 0.0,
+            eyebrowThickness: 0.20,
+            smileScore: 0.50,
+            mouthWidthRatio: 0.40,
+            mouthOpenness: 0.45,
+            skinRGB: (0.94, 0.80, 0.72),
+            hairRGB: (0.29, 0.20, 0.16),
+            eyeRGB: (0.22, 0.48, 0.85),
+            outfitRGB: (0.94, 0.44, 0.44),
+            hasLongHairHint: false,
+            hasMediumHairHint: false,
+            hasBangsHint: false,
+            glassesHint: .roundGlasses
+        )
+
+        let config = FaceAnalysisService.mapFeaturesToConfig(features)
+        #expect(config.eyeColor == .blue)
+        #expect(config.outfitColor == .coral)
+        #expect(config.hairStyle == .centerPart)
+        #expect(config.eyebrowStyle == .bold)
+        #expect(config.mouthStyle == .surprised)
+        #expect(config.accessoryStyle == .roundGlasses)
+    }
+
+    @Test("ミディアムヘア・前髪あり＋サングラスが適切にマッピングされること")
+    func mediumBobAndSunglassesMapping() {
+        let features = ExtractedFaceFeatures(
+            faceCount: 1,
+            faceAspectRatio: 1.12,
+            jawSharpness: 0.40,
+            eyeOpenness: 0.35,
+            eyeSlant: 0.0,
+            eyebrowSlope: 0.0,
+            smileScore: 0.52,
+            mouthWidthRatio: 0.42,
+            skinRGB: (0.95, 0.82, 0.75),
+            hairRGB: (0.14, 0.15, 0.19),
+            hasLongHairHint: false,
+            hasMediumHairHint: true,
+            hasBangsHint: true,
+            glassesHint: .sunglasses
+        )
+
+        let config = FaceAnalysisService.mapFeaturesToConfig(features)
+        #expect(config.hairStyle == .bob)
+        #expect(config.accessoryStyle == .sunglasses)
+    }
 }

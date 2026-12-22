@@ -20,21 +20,21 @@ struct AvatarConfig: Codable, Equatable, Sendable {
     var backgroundStyle: BackgroundStyle
     var hasBlush: Bool
 
-    /// デフォルトの初期アバター構成
+    /// デフォルトの初期アバター構成（王道ゆめかわ・華やかな第一印象）
     static let `default` = AvatarConfig(
-        faceShape: .oval,
-        skinTone: .natural,
-        eyeStyle: .bright,
-        eyeColor: .darkBrown,
-        eyebrowStyle: .natural,
+        faceShape: .round,
+        skinTone: .fair,
+        eyeStyle: .sparkle,
+        eyeColor: .violet,
+        eyebrowStyle: .gentle,
         noseStyle: .dot,
         mouthStyle: .smile,
-        hairStyle: .naturalShort,
-        hairColor: .darkBrown,
-        accessoryStyle: .none,
-        outfitStyle: .hoodie,
-        outfitColor: .indigo,
-        backgroundStyle: .pastelBlue,
+        hairStyle: .twinTails,
+        hairColor: .sakuraPink,
+        accessoryStyle: .ribbon,
+        outfitStyle: .collaredShirt,
+        outfitColor: .coral,
+        backgroundStyle: .sakura,
         hasBlush: true
     )
 
@@ -266,6 +266,19 @@ enum EyeColor: String, CaseIterable, Codable, Identifiable, Sendable {
         case .violet: return Color(red: 0.78, green: 0.60, blue: 0.98)
         case .crimson: return Color(red: 0.98, green: 0.50, blue: 0.55)
         case .charcoal: return Color(red: 0.50, green: 0.54, blue: 0.62)
+        }
+    }
+
+    /// 写真からの瞳色自動マッチング用代表RGB
+    var rgbTuple: (r: Double, g: Double, b: Double) {
+        switch self {
+        case .darkBrown: return (0.30, 0.18, 0.13)
+        case .amber: return (0.78, 0.48, 0.14)
+        case .blue: return (0.22, 0.48, 0.85)
+        case .emerald: return (0.16, 0.62, 0.48)
+        case .violet: return (0.48, 0.30, 0.78)
+        case .crimson: return (0.78, 0.20, 0.28)
+        case .charcoal: return (0.20, 0.22, 0.28)
         }
     }
 }
@@ -516,6 +529,18 @@ enum OutfitColor: String, CaseIterable, Codable, Identifiable, Sendable {
         case .charcoal: return Color(red: 0.24, green: 0.26, blue: 0.30)
         case .cream: return Color(red: 0.94, green: 0.90, blue: 0.82)
         case .lavender: return Color(red: 0.56, green: 0.46, blue: 0.84)
+        }
+    }
+
+    /// 写真からの服装色自動マッチング用代表RGB
+    var rgbTuple: (r: Double, g: Double, b: Double) {
+        switch self {
+        case .indigo: return (0.28, 0.34, 0.72)
+        case .coral: return (0.94, 0.44, 0.44)
+        case .mint: return (0.32, 0.74, 0.66)
+        case .charcoal: return (0.24, 0.26, 0.30)
+        case .cream: return (0.94, 0.90, 0.82)
+        case .lavender: return (0.56, 0.46, 0.84)
         }
     }
 }
