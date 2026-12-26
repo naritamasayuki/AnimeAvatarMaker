@@ -1,18 +1,35 @@
 import SwiftUI
 
-/// 写真そのものを残したままオンデバイスで可愛いアニメ絵に変換・保存・シェアする画面
+/// 写真そのものを残したままオンデバイスで可愛いアニメ絵に変換・プレビュー・保存・シェアする画面
 struct PhotoToAnimeSheetView: View {
+    enum PreviewMode: String, CaseIterable, Identifiable {
+        case compare
+        case anime
+        case original
+
+        var id: String { rawValue }
+
+        var localizedTitle: String {
+            switch self {
+            case .compare: return String(localized: "photoAnime.preview.compare")
+            case .anime: return String(localized: "photoAnime.preview.anime")
+            case .original: return String(localized: "photoAnime.preview.original")
+            }
+        }
+    }
+
     let sourceImage: UIImage
     let photoExportService: PhotoExportService
     let onSwitchToAvatar: () -> Void
 
     @Environment(\.dismiss) private var dismiss
 
+    @State private var previewMode: PreviewMode = .compare
     @State private var selectedStyle: AnimePhotoStyle = .yumekawa
     @State private var intensity: Double = 0.85
     @State private var convertedImage: UIImage?
     @State private var isConverting = false
-    @State private var showOriginal = false
+    @State private var showOriginalOnPress = false
     @State private var alertMessage: String?
     @State private var shareImage: UIImage?
     @State private var showShareSheet = false
@@ -21,45 +38,58 @@ struct PhotoToAnimeSheetView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 14) {
-                // プレビュー（長押しで元写真と比較）
-                ZStack {
-                    if showOriginal {
-                        Image(uiImage: sourceImage)
-                            .resizable()
-                            .scaledToFit()
-                    } else if let convertedImage {
-                        Image(uiImage: convertedImage)
-                            .resizable()
-                            .scaledToFit()
-                    } else {
-                        Image(uiImage: sourceImage)
-                            .resizable()
-                            .scaledToFit()
-                    }
-
-                    if isConverting {
-                        Color.black.opacity(0.25)
-                        ProgressView()
-                            .tint(.white)
-                            .scaleEffect(1.3)
+            VStack(spacing: 12) {
+                // プレビュー表示切替（並べて比較 / アニメ / 元写真）
+                Picker(String(localized: "photoAnime.preview.mode"), selection: $previewMode) {
+                    ForEach(PreviewMode.allCases) { mode in
+                        Text(mode.localizedTitle).tag(mode)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: 380)
-                .clipShape(RoundedRectangle(cornerRadius: 24))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24)
-                        .stroke(Color(red: 1.00, green: 0.54, blue: 0.76).opacity(0.5), lineWidth: 2)
-                )
-                .shadow(color: Color(red: 1.00, green: 0.46, blue: 0.70).opacity(0.22), radius: 12, y: 6)
+                .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
-                .onLongPressGesture(minimumDuration: 0.1, pressing: { pressing in
-                    showOriginal = pressing
-                }, perform: {})
 
-                Text(String(localized: "photoAnime.compareHint"))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                // プレビューエリア
+                Group {
+                    if previewMode == .compare {
+                        HStack(spacing: 10) {
+                            previewCard(
+                                image: sourceImage,
+                                label: String(localized: "photoAnime.preview.original"),
+                                isLoading: false
+                            )
+                            previewCard(
+                                image: convertedImage ?? sourceImage,
+                                label: String(localized: "photoAnime.preview.anime"),
+                                isLoading: isConverting
+                            )
+                        }
+                        .frame(maxHeight: 310)
+                    } else if previewMode == .original || showOriginalOnPress {
+                        previewCard(
+                            image: sourceImage,
+                            label: String(localized: "photoAnime.preview.original"),
+                            isLoading: false
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: 350)
+                    } else {
+                        previewCard(
+                            image: convertedImage ?? sourceImage,
+                            label: String(localized: "photoAnime.preview.anime"),
+                            isLoading: isConverting
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: 350)
+                        .onLongPressGesture(minimumDuration: 0.1, pressing: { pressing in
+                            showOriginalOnPress = pressing
+                        }, perform: {})
+                    }
+                }
+                .padding(.horizontal, 16)
+
+                if previewMode == .anime {
+                    Text(String(localized: "photoAnime.compareHint"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
 
                 // スタイル選択ピッカー（4画風）
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -187,6 +217,33 @@ struct PhotoToAnimeSheetView: View {
             } message: {
                 Text(alertMessage ?? "")
             }
+        }
+    }
+
+    private func previewCard(image: UIImage, label: String, isLoading: Bool) -> some View {
+        VStack(spacing: 4) {
+            ZStack {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                if isLoading {
+                    Color.black.opacity(0.25)
+                    ProgressView()
+                        .tint(.white)
+                        .scaleEffect(1.2)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(Color(red: 1.00, green: 0.54, blue: 0.76).opacity(0.5), lineWidth: 2)
+            )
+            .shadow(color: Color(red: 1.00, green: 0.46, blue: 0.70).opacity(0.18), radius: 10, y: 4)
+
+            Text(label)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
         }
     }
 

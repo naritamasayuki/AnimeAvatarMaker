@@ -26,23 +26,74 @@ struct AvatarCreatorView: View {
             VStack(spacing: 0) {
                 // プレビュー＆写真アクションエリア
                 VStack(spacing: 10) {
-                    ZStack {
-                        AvatarCanvasView(config: appState.currentConfig, showWatermark: false)
-                            .frame(width: 220, height: 220)
-                            .clipShape(RoundedRectangle(cornerRadius: 24))
-                            .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                    // プレビューエリア（写真取り込み時は元写真と並べて比較プレビュー）
+                    HStack(spacing: 12) {
+                        if let pickedSourceImage {
+                            VStack(spacing: 4) {
+                                ZStack(alignment: .topTrailing) {
+                                    Button {
+                                        showPhotoToAnimeSheet = true
+                                    } label: {
+                                        Image(uiImage: pickedSourceImage)
+                                            .resizable()
+                                            .scaledToFill()
+                                            .frame(width: 156, height: 156)
+                                            .clipShape(RoundedRectangle(cornerRadius: 20))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 20)
+                                                    .stroke(Color(red: 1.00, green: 0.54, blue: 0.76).opacity(0.6), lineWidth: 2)
+                                            )
+                                            .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
+                                    }
+                                    .accessibilityLabel(String(localized: "creator.preview.originalPhoto"))
 
-                        if isAnalyzing {
-                            RoundedRectangle(cornerRadius: 24)
-                                .fill(.ultraThinMaterial)
-                                .frame(width: 220, height: 220)
-                            VStack(spacing: 8) {
-                                ProgressView()
-                                Text(String(localized: "creator.analyzing"))
-                                    .font(.caption.bold())
+                                    Button {
+                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                            self.pickedSourceImage = nil
+                                        }
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.title3)
+                                            .foregroundStyle(.white, .black.opacity(0.55))
+                                            .padding(6)
+                                    }
+                                    .accessibilityLabel(String(localized: "creator.preview.clearPhoto"))
+                                }
+
+                                Text(String(localized: "creator.preview.originalTapHint"))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
+                        VStack(spacing: 4) {
+                            let avatarSize: CGFloat = pickedSourceImage == nil ? 220 : 156
+                            ZStack {
+                                AvatarCanvasView(config: appState.currentConfig, showWatermark: false)
+                                    .frame(width: avatarSize, height: avatarSize)
+                                    .clipShape(RoundedRectangle(cornerRadius: pickedSourceImage == nil ? 24 : 20))
+                                    .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+
+                                if isAnalyzing {
+                                    RoundedRectangle(cornerRadius: pickedSourceImage == nil ? 24 : 20)
+                                        .fill(.ultraThinMaterial)
+                                        .frame(width: avatarSize, height: avatarSize)
+                                    VStack(spacing: 8) {
+                                        ProgressView()
+                                        Text(String(localized: "creator.analyzing"))
+                                            .font(.caption.bold())
+                                    }
+                                }
+                            }
+
+                            if pickedSourceImage != nil {
+                                Text(String(localized: "creator.preview.animeAvatar"))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
                             }
                         }
                     }
+                    .padding(.horizontal, 16)
 
                     // 解析結果サマリー（差別化機能：似ている理由の可視化）
                     if let summary = appState.analysisSummary {
@@ -146,6 +197,7 @@ struct AvatarCreatorView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
+                        pickedSourceImage = nil
                         appState.startNewAvatar()
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
