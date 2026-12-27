@@ -25,8 +25,8 @@ struct PhotoToAnimeSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var previewMode: PreviewMode = .compare
-    @State private var selectedStyle: AnimePhotoStyle = .yumekawa
-    @State private var intensity: Double = 0.85
+    @State private var selectedStyle: AnimePhotoStyle = .aiPortrait
+    @State private var intensity: Double = 0.90
     @State private var convertedImage: UIImage?
     @State private var isConverting = false
     @State private var showOriginalOnPress = false

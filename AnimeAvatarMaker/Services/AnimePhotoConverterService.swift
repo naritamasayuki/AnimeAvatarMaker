@@ -1,10 +1,12 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import CoreML
 import Foundation
 import UIKit
 
-/// 写真そのものを残したままオンデバイスで変換するアニメ画風スタイル
+/// 写真そのものを残したままオンデバイスで可愛いアニメ絵に変換するスタイル
 enum AnimePhotoStyle: String, CaseIterable, Identifiable, Sendable {
+    case aiPortrait
     case yumekawa
     case classicAnime
     case comic
@@ -14,6 +16,7 @@ enum AnimePhotoStyle: String, CaseIterable, Identifiable, Sendable {
 
     var localizedName: String {
         switch self {
+        case .aiPortrait: return String(localized: "photoAnime.style.aiPortrait")
         case .yumekawa: return String(localized: "photoAnime.style.yumekawa")
         case .classicAnime: return String(localized: "photoAnime.style.classicAnime")
         case .comic: return String(localized: "photoAnime.style.comic")
@@ -23,23 +26,37 @@ enum AnimePhotoStyle: String, CaseIterable, Identifiable, Sendable {
 
     var systemImage: String {
         switch self {
+        case .aiPortrait: return "brain.head.profile"
         case .yumekawa: return "sparkles"
         case .classicAnime: return "wand.and.stars"
         case .comic: return "book.pages"
         case .watercolor: return "drop.fill"
         }
     }
+
+    /// CoreML AnimeGANv2 ニューラルネットワーク推論を使うスタイルかどうか
+    var usesNeuralModel: Bool {
+        switch self {
+        case .aiPortrait, .yumekawa, .classicAnime:
+            return true
+        case .comic, .watercolor:
+            return false
+        }
+    }
 }
 
-/// CoreImage / CoreGraphics を用いた完全オンデバイス「写真そのままアニメ変換」サービス
+/// CoreML (AnimeGANv2 face_paint_512_v2) ＋ CoreImage を用いた
+/// 完全オンデバイス「写真そのままアニメ変換」サービス（サーバー送信ゼロ・端末内完結）
 final class AnimePhotoConverterService: Sendable {
+    private static let modelInputSize = 512
+    private static let modelBox = CoreMLModelBox()
     private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
 
     /// 写真を指定のアニメスタイルに変換して返す（サーバー送信ゼロ・端末内完結）
     func convert(
         image: UIImage,
-        style: AnimePhotoStyle = .yumekawa,
-        intensity: Double = 0.85
+        style: AnimePhotoStyle = .aiPortrait,
+        intensity: Double = 0.90
     ) async -> UIImage? {
         let clampedIntensity = max(0.0, min(1.0, intensity))
         let prepared = image.normalizedForAnimeConversion(maxDimension: 1080)
@@ -49,55 +66,81 @@ final class AnimePhotoConverterService: Sendable {
         }
 
         return await Task.detached(priority: .userInitiated) { [ciContext] in
-            let inputCI = CIImage(cgImage: sourceCG)
-            let extent = inputCI.extent
+            let originalCI = CIImage(cgImage: sourceCG)
+            let extent = originalCI.extent
 
-            // 1. 美肌スムージング（エッジを保ちながらノイズ・毛穴を滑らかなアニメ肌に）
-            let noiseReduction = CIFilter.noiseReduction()
-            noiseReduction.inputImage = inputCI
-            noiseReduction.noiseLevel = Float(0.02 + 0.05 * clampedIntensity)
-            noiseReduction.sharpness = 0.45
-            let smoothed = noiseReduction.outputImage ?? inputCI
+            // CoreML AnimeGANv2 推論（対象スタイルで成功した場合は本物のAIアニメ塗り結果を使用）
+            var neuralOutputCI: CIImage?
+            if style.usesNeuralModel, let aiUIImage = Self.runAnimeGANv2(on: sourceCG), let aiCG = aiUIImage.cgImage {
+                let rawAI = CIImage(cgImage: aiCG)
+                let scaleX = extent.width / max(1, rawAI.extent.width)
+                let scaleY = extent.height / max(1, rawAI.extent.height)
+                neuralOutputCI = rawAI.transformed(by: CGAffineTransform(scaleX: scaleX, y: scaleY)).cropped(to: extent)
+            }
 
-            // 2. スタイル別のベースカラー＆セル塗り
             let baseStyled: CIImage
-            switch style {
-            case .yumekawa:
-                baseStyled = Self.applyYumekawaTone(to: smoothed, intensity: clampedIntensity)
-            case .classicAnime:
-                baseStyled = Self.applyClassicAnimeTone(to: smoothed, intensity: clampedIntensity)
-            case .comic:
-                baseStyled = Self.applyComicTone(to: smoothed, intensity: clampedIntensity)
-            case .watercolor:
-                baseStyled = Self.applyWatercolorTone(to: smoothed, intensity: clampedIntensity)
-            }
-
-            // 3. 元画像との自然なブレンド（強すぎない絶妙な本人再現度）
-            let blended = Self.blend(foreground: baseStyled, background: inputCI, alpha: clampedIntensity)
-
-            // 4. 繊細なアニメ主線（ローズブラウン系の柔らかい輪郭線）を重ねる
-            let lined: CIImage
-            if style == .comic {
-                lined = blended
+            if let neuralOutputCI {
+                switch style {
+                case .aiPortrait:
+                    // 本物の AI アニメ変換結果をそのままベースに、ほんのり透明感アップ
+                    let controls = CIFilter.colorControls()
+                    controls.inputImage = neuralOutputCI
+                    controls.saturation = 1.06
+                    controls.brightness = 0.02
+                    baseStyled = controls.outputImage ?? neuralOutputCI
+                case .yumekawa:
+                    // AI アニメ絵 × パステルピンク〜ラベンダー夢かわトーン
+                    let controls = CIFilter.colorControls()
+                    controls.inputImage = neuralOutputCI
+                    controls.brightness = 0.05
+                    controls.saturation = 1.15
+                    let brightened = controls.outputImage ?? neuralOutputCI
+                    let tintOverlay = CIImage(color: CIColor(red: 1.0, green: 0.88, blue: 0.95, alpha: 1.0)).cropped(to: extent)
+                    let softLight = CIFilter.softLightBlendMode()
+                    softLight.inputImage = tintOverlay
+                    softLight.backgroundImage = brightened
+                    baseStyled = softLight.outputImage ?? brightened
+                case .classicAnime:
+                    let vibrance = CIFilter.vibrance()
+                    vibrance.inputImage = neuralOutputCI
+                    vibrance.amount = 0.30
+                    baseStyled = vibrance.outputImage ?? neuralOutputCI
+                default:
+                    baseStyled = neuralOutputCI
+                }
             } else {
-                lined = Self.overlaySoftLineArt(
-                    source: smoothed,
-                    target: blended,
-                    extent: extent,
-                    strength: style == .watercolor ? clampedIntensity * 0.28 : clampedIntensity * 0.42
-                )
+                // CoreML フォールバック（万が一モデル読み込み失敗時）
+                let noiseReduction = CIFilter.noiseReduction()
+                noiseReduction.inputImage = originalCI
+                noiseReduction.noiseLevel = Float(0.02 + 0.05 * clampedIntensity)
+                noiseReduction.sharpness = 0.45
+                let smoothed = noiseReduction.outputImage ?? originalCI
+
+                switch style {
+                case .aiPortrait, .yumekawa:
+                    baseStyled = Self.applyYumekawaFallbackTone(to: smoothed, intensity: clampedIntensity)
+                case .classicAnime:
+                    baseStyled = Self.applyClassicAnimeFallbackTone(to: smoothed, intensity: clampedIntensity)
+                case .comic:
+                    baseStyled = Self.applyComicTone(to: smoothed, intensity: clampedIntensity)
+                case .watercolor:
+                    baseStyled = Self.applyWatercolorTone(to: smoothed, intensity: clampedIntensity)
+                }
             }
 
-            // 5. ゆめかわ／王道アニメ時はふんわりグロー（透明感ハイライト）
+            // 元画像とのブレンド（変換強さスライダーで本人再現度をリアルタイム調整）
+            let blended = Self.blend(foreground: baseStyled, background: originalCI, alpha: clampedIntensity)
+
+            // ゆめかわ時はふんわり透明感グロー
             let finalCI: CIImage
-            if style == .yumekawa || style == .classicAnime {
+            if style == .yumekawa {
                 let bloom = CIFilter.bloom()
-                bloom.inputImage = lined
-                bloom.radius = style == .yumekawa ? 14.0 : 8.0
-                bloom.intensity = Float((style == .yumekawa ? 0.34 : 0.16) * clampedIntensity)
-                finalCI = (bloom.outputImage ?? lined).cropped(to: extent)
+                bloom.inputImage = blended
+                bloom.radius = 12.0
+                bloom.intensity = Float(0.28 * clampedIntensity)
+                finalCI = (bloom.outputImage ?? blended).cropped(to: extent)
             } else {
-                finalCI = lined.cropped(to: extent)
+                finalCI = blended.cropped(to: extent)
             }
 
             guard let outputCG = ciContext.createCGImage(finalCI, from: extent) else {
@@ -105,7 +148,6 @@ final class AnimePhotoConverterService: Sendable {
             }
             var result = UIImage(cgImage: outputCG, scale: 1.0, orientation: .up)
 
-            // 6. ゆめかわスタイルはキラキラの星・光点デコレーションを上品に追加
             if style == .yumekawa && clampedIntensity > 0.2 {
                 result = Self.addYumekawaSparkles(to: result)
             }
@@ -113,14 +155,84 @@ final class AnimePhotoConverterService: Sendable {
         }.value
     }
 
-    // MARK: - スタイル別トーン処理
+    // MARK: - CoreML AnimeGANv2 推論
 
-    private static func applyYumekawaTone(to input: CIImage, intensity: Double) -> CIImage {
+    private static func runAnimeGANv2(on sourceCG: CGImage) -> UIImage? {
+        guard let model = modelBox.loadModel() else {
+            return nil
+        }
+
+        let targetSize = CGSize(width: modelInputSize, height: modelInputSize)
+        guard let inputBuffer = createPixelBuffer(from: sourceCG, size: targetSize) else {
+            AppLogger.renderer.error("AnimeGANv2 入力 CVPixelBuffer の生成に失敗しました")
+            return nil
+        }
+
+        do {
+            let inputProvider = try MLDictionaryFeatureProvider(dictionary: ["input_image": MLFeatureValue(pixelBuffer: inputBuffer)])
+            let prediction = try model.prediction(from: inputProvider)
+            guard let outputBuffer = prediction.featureValue(for: "output_image")?.imageBufferValue else {
+                AppLogger.renderer.error("AnimeGANv2 出力 imageBuffer が見つかりません")
+                return nil
+            }
+            let ciImage = CIImage(cvPixelBuffer: outputBuffer)
+            let context = CIContext()
+            guard let outCG = context.createCGImage(ciImage, from: ciImage.extent) else {
+                return nil
+            }
+            return UIImage(cgImage: outCG, scale: 1.0, orientation: .up)
+        } catch {
+            AppLogger.renderer.error("AnimeGANv2 推論エラー: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    private static func createPixelBuffer(from cgImage: CGImage, size: CGSize) -> CVPixelBuffer? {
+        let width = Int(size.width)
+        let height = Int(size.height)
+        var pixelBuffer: CVPixelBuffer?
+        let attrs: [CFString: Any] = [
+            kCVPixelBufferCGImageCompatibilityKey: true,
+            kCVPixelBufferCGBitmapContextCompatibilityKey: true
+        ]
+        let status = CVPixelBufferCreate(
+            kCFAllocatorDefault,
+            width,
+            height,
+            kCVPixelFormatType_32ARGB,
+            attrs as CFDictionary,
+            &pixelBuffer
+        )
+        guard status == kCVReturnSuccess, let buffer = pixelBuffer else { return nil }
+
+        CVPixelBufferLockBaseAddress(buffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+
+        guard let baseAddress = CVPixelBufferGetBaseAddress(buffer),
+              let ctx = CGContext(
+                  data: baseAddress,
+                  width: width,
+                  height: height,
+                  bitsPerComponent: 8,
+                  bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
+                  space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue
+              ) else {
+            return nil
+        }
+
+        ctx.interpolationQuality = .high
+        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return buffer
+    }
+
+    // MARK: - CoreImage フォールバック／他スタイル処理
+
+    private static func applyYumekawaFallbackTone(to input: CIImage, intensity: Double) -> CIImage {
         let colorControls = CIFilter.colorControls()
         colorControls.inputImage = input
         colorControls.brightness = Float(0.08 * intensity)
         colorControls.saturation = Float(1.0 + 0.22 * intensity)
-        colorControls.contrast = Float(1.0 + 0.04 * intensity)
         let brightened = colorControls.outputImage ?? input
 
         let posterize = CIFilter.colorPosterize()
@@ -128,32 +240,23 @@ final class AnimePhotoConverterService: Sendable {
         posterize.levels = 11.0
         let cellShaded = blend(foreground: posterize.outputImage ?? brightened, background: brightened, alpha: 0.42)
 
-        // ほのかなパステルピンク〜ラベンダーの夢かわ色調
-        let tintColor = CIColor(red: 1.0, green: 0.90, blue: 0.96, alpha: 1.0)
-        let tintOverlay = CIImage(color: tintColor).cropped(to: input.extent)
+        let tintOverlay = CIImage(color: CIColor(red: 1.0, green: 0.90, blue: 0.96, alpha: 1.0)).cropped(to: input.extent)
         let softLight = CIFilter.softLightBlendMode()
         softLight.inputImage = tintOverlay
         softLight.backgroundImage = cellShaded
         return softLight.outputImage ?? cellShaded
     }
 
-    private static func applyClassicAnimeTone(to input: CIImage, intensity: Double) -> CIImage {
+    private static func applyClassicAnimeFallbackTone(to input: CIImage, intensity: Double) -> CIImage {
         let vibrance = CIFilter.vibrance()
         vibrance.inputImage = input
         vibrance.amount = Float(0.45 * intensity)
         let vivid = vibrance.outputImage ?? input
 
-        let controls = CIFilter.colorControls()
-        controls.inputImage = vivid
-        controls.brightness = 0.04
-        controls.contrast = 1.12
-        controls.saturation = 1.18
-        let contrasted = controls.outputImage ?? vivid
-
         let posterize = CIFilter.colorPosterize()
-        posterize.inputImage = contrasted
+        posterize.inputImage = vivid
         posterize.levels = 9.0
-        return blend(foreground: posterize.outputImage ?? contrasted, background: contrasted, alpha: 0.56)
+        return blend(foreground: posterize.outputImage ?? vivid, background: vivid, alpha: 0.56)
     }
 
     private static func applyComicTone(to input: CIImage, intensity: Double) -> CIImage {
@@ -182,39 +285,6 @@ final class AnimePhotoConverterService: Sendable {
         return blend(foreground: posterize.outputImage ?? pastel, background: pastel, alpha: 0.35)
     }
 
-    // MARK: - 主線抽出＆ブレンド
-
-    private static func overlaySoftLineArt(
-        source: CIImage,
-        target: CIImage,
-        extent: CGRect,
-        strength: Double
-    ) -> CIImage {
-        let edges = CIFilter.edges()
-        edges.inputImage = source
-        edges.intensity = 2.6
-        guard let edgeImg = edges.outputImage?.cropped(to: extent) else { return target }
-
-        let invert = CIFilter.colorInvert()
-        invert.inputImage = edgeImg
-        guard let inverted = invert.outputImage else { return target }
-
-        // 黒ではなく、アニメらしい優しい焦げ茶色の主線にマッピング
-        let matrix = CIFilter.colorMatrix()
-        matrix.inputImage = inverted
-        matrix.rVector = CIVector(x: 0.78, y: 0, z: 0, w: 0)
-        matrix.gVector = CIVector(x: 0, y: 0.70, z: 0, w: 0)
-        matrix.bVector = CIVector(x: 0, y: 0, z: 0.72, w: 0)
-        matrix.biasVector = CIVector(x: 0.22, y: 0.16, z: 0.18, w: 0)
-        let tintedLine = matrix.outputImage ?? inverted
-
-        let multiply = CIFilter.multiplyBlendMode()
-        multiply.inputImage = tintedLine
-        multiply.backgroundImage = target
-        guard let multiplied = multiply.outputImage else { return target }
-        return blend(foreground: multiplied, background: target, alpha: strength)
-    }
-
     private static func blend(foreground: CIImage, background: CIImage, alpha: Double) -> CIImage {
         let clamped = max(0.0, min(1.0, alpha))
         let alphaFilter = CIFilter.colorMatrix()
@@ -231,12 +301,10 @@ final class AnimePhotoConverterService: Sendable {
         let size = image.size
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1.0
-        let renderer = UIGraphicsImageRenderer(size: size, format: format)
-        return renderer.image { ctx in
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
             image.draw(at: .zero)
             let cg = ctx.cgContext
 
-            // 四隅・周囲にさりげない4芒星キラキラを配置
             let sparkles: [(CGFloat, CGFloat, CGFloat)] = [
                 (0.14, 0.16, 0.036),
                 (0.86, 0.18, 0.042),
@@ -268,6 +336,45 @@ final class AnimePhotoConverterService: Sendable {
                 path.fill()
                 cg.restoreGState()
             }
+        }
+    }
+}
+
+/// CoreML モデルの遅延ロード＆スレッドセーフキャッシュ
+private final class CoreMLModelBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cachedModel: MLModel?
+    private var didAttemptLoad = false
+
+    func loadModel() -> MLModel? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        if didAttemptLoad {
+            return cachedModel
+        }
+        didAttemptLoad = true
+
+        guard let url = Bundle.main.url(forResource: "AnimeGANv2FacePaint", withExtension: "mlmodelc") else {
+            AppLogger.renderer.warning("AnimeGANv2FacePaint.mlmodelc がバンドルに見つかりません（CoreImage フォールバックを使用）")
+            return nil
+        }
+
+        let config = MLModelConfiguration()
+        #if targetEnvironment(simulator)
+        config.computeUnits = .cpuOnly
+        #else
+        config.computeUnits = .all
+        #endif
+
+        do {
+            let model = try MLModel(contentsOf: url, configuration: config)
+            cachedModel = model
+            AppLogger.renderer.info("AnimeGANv2FacePaint CoreML モデルの読み込みに成功しました")
+            return model
+        } catch {
+            AppLogger.renderer.error("AnimeGANv2FacePaint 読み込み失敗: \(error.localizedDescription, privacy: .public)")
+            return nil
         }
     }
 }
